@@ -63,6 +63,11 @@ class Step(BaseModel):
 
 class Costs(BaseModel):
     trip_total: float
+    trip_used: float = Field(description="Part of trip_total this meal uses up")
+    trip_leftover: float = Field(description="Part of trip_total left over for later meals")
+    top_leftovers: list[str] = Field(
+        default_factory=list, description="Names of the biggest leftovers by value (at most 3, each >= $0.50)"
+    )
     per_meal: float
     currency: Literal["USD"] = "USD"
     approximate: Literal[True] = True

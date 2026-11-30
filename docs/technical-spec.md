@@ -72,6 +72,7 @@ Requirements for whatever source is chosen:
 
 - **Trip cost** is the sum of full package prices for items the user did *not* check off. It answers "what will I spend at the store?"
 - **Per-meal cost** is the sum over *all* ingredients, including owned ones, of (amount used ÷ package size) × package price, divided by the number of servings. It answers "what does this meal actually cost?"
+- **Trip split** breaks the trip cost into what this meal uses from the bought packages (`trip_used`) and what's left over for later (`trip_leftover`), with the biggest leftovers named (`top_leftovers`, up to 3, each worth at least $0.50). It answers "why is the trip so much more than the meal?" (usually spices and oil). An item with no known weight counts as fully used, so leftovers are never overstated. The results page hides the split when less than $1 is left over.
 - Unit conversion (cups ↔ grams, cloves ↔ bulbs, and so on) lives in one shared utility module with tests.
 
 ## Nutrition
@@ -132,7 +133,7 @@ Keep each step to one action. Use plain language and short sentences.
       "terms": [{ "term": "deglaze", "definition": "string" }]
     }
   ],
-  "costs": { "trip_total": 0.0, "per_meal": 0.0, "currency": "USD", "approximate": true },
+  "costs": { "trip_total": 0.0, "trip_used": 0.0, "trip_leftover": 0.0, "top_leftovers": [], "per_meal": 0.0, "currency": "USD", "approximate": true },
   "macros_per_serving": {
     "calories": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0,
     "approximate": true

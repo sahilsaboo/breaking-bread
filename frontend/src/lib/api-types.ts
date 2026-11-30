@@ -194,6 +194,21 @@ export interface components {
         Costs: {
             /** Trip Total */
             trip_total: number;
+            /**
+             * Trip Used
+             * @description Part of trip_total this meal uses up
+             */
+            trip_used: number;
+            /**
+             * Trip Leftover
+             * @description Part of trip_total left over for later meals
+             */
+            trip_leftover: number;
+            /**
+             * Top Leftovers
+             * @description Names of the biggest leftovers by value (at most 3, each >= $0.50)
+             */
+            top_leftovers?: string[];
             /** Per Meal */
             per_meal: number;
             /**

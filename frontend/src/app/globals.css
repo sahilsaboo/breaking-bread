@@ -1,48 +1,48 @@
 @import "tailwindcss";
 
-/* "Forest": a scale of greens built from the Breaking Bread logo's ink
-   (#203F27). Same for everyone (no dark mode). Filled buttons are deep forest
-   green with pale green text; every tint is a shade of green, from pale sage to
-   lime. The only non-green colors are status colors that carry meaning: amber
-   for warnings, brick for errors. The token names (sky, sorbet, apricot, mint)
-   are kept from the earlier pastel palette so components don't change; read
-   them as sage, leaf, lime, and mint. Every text/background pair here meets
-   WCAG AA (4.5:1). */
+/* "Citrus": oranges and leaves on a deep teal cloth. Four brand colors:
+   deep teal #174B4C (header, filled buttons, cost cards, icons), burnt orange
+   #D7520A (highlights, current step), amber #E89528 (timers), olive #47622B
+   (done, success). Pages sit on a warm cream. Same for everyone (no dark mode).
+   Brick red is kept only for errors so it never reads as the orange accent.
+   The token names (sky, sorbet, apricot, mint) are kept from earlier palettes
+   so components don't change; read them as teal, orange, amber, and olive.
+   Every text/background pair here meets WCAG AA (4.5:1). */
 :root {
   color-scheme: light;
 
-  --background: #edf3e8;
-  --foreground: #122017;
-  --muted: #45584a;
+  --background: #f8f2e8;
+  --foreground: #13292a;
+  --muted: #4d5b59;
   --card: #ffffff;
-  --border: #bed6b8;
+  --border: #e3d7c4;
 
-  /* Primary: deep forest green */
-  --accent: #14381f;
-  --accent-hover: #0b2513;
-  --accent-fg: #f0f7ec;
-  --accent-soft: #cbe4c5;
-  --accent-ink: #14381f;
+  /* Primary: deep teal */
+  --accent: #174b4c;
+  --accent-hover: #0e3233;
+  --accent-fg: #fbf4e9;
+  --accent-soft: #d3e6e2;
+  --accent-ink: #174b4c;
 
-  /* Green scale, lightest to darkest */
-  --sorbet-soft: #e3f0de; /* leaf 50 */
-  --sky-soft: #d8ead2; /* sage 100 */
-  --apricot-soft: #d9eac6; /* lime 100 */
-  --mint-soft: #c8e2c0; /* mint 200 */
-  --apricot: #8fb55f; /* lime 400 */
-  --mint: #4e9a62; /* mint 500 */
-  --sorbet: #2a7f41; /* leaf 600: highlights, current step */
-  --sorbet-ink: #17502a; /* leaf 800 */
+  /* Tints and brand colors */
+  --sky-soft: #dcebe8; /* teal 100 */
+  --sorbet-soft: #fbe2d0; /* orange 100 */
+  --sorbet: #d7520a; /* burnt orange: highlights, current step */
+  --sorbet-ink: #9a3906; /* orange text */
+  --apricot-soft: #fcebd2; /* amber 100 */
+  --apricot: #e89528; /* amber: timers */
+  --mint-soft: #e1e9d3; /* olive 100 */
+  --mint: #47622b; /* olive */
 
   /* Status */
-  --success: #1f6b35;
-  --success-soft: #d8ead2;
-  --warn: #7a4e00;
-  --warn-soft: #fbebc2;
-  --danger: #a1351f;
-  --danger-soft: #f7e0d8;
-  --info: #1d5a4c;
-  --info-soft: #d4ebe4;
+  --success: #47622b;
+  --success-soft: #e1e9d3;
+  --warn: #7a4a00;
+  --warn-soft: #fcebd2;
+  --danger: #a3262a;
+  --danger-soft: #f8dfdc;
+  --info: #174b4c;
+  --info-soft: #dcebe8;
 }
 
 @theme inline {
@@ -78,9 +78,9 @@
 
 body {
   color: var(--foreground);
-  /* Two soft green glows behind the page. */
+  /* A soft orange glow and a soft teal glow behind the page. */
   background:
-    radial-gradient(40rem 24rem at 100% -6rem, var(--mint-soft), transparent 70%),
+    radial-gradient(40rem 24rem at 100% -6rem, var(--sorbet-soft), transparent 70%),
     radial-gradient(36rem 22rem at -10% 0, var(--sky-soft), transparent 70%),
     var(--background);
   background-attachment: fixed;
@@ -97,7 +97,7 @@ body {
     @apply w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/25;
   }
   .card {
-    @apply rounded-3xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgb(20_56_31/0.16)];
+    @apply rounded-3xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgb(23_75_76/0.16)];
   }
 }
 
