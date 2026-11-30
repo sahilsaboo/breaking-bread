@@ -10,6 +10,7 @@ Every saved recipe adds one to its shared count, which orders the Popular
 list on the landing page. All data lives in Supabase; see supabase/migrations/.
 """
 
+import logging
 import re
 import secrets
 import uuid
@@ -17,6 +18,8 @@ from datetime import UTC, datetime
 
 from app.adapters import supabase
 from app.models import Device, FavoriteState, SharedRecipe
+
+log = logging.getLogger(__name__)
 
 # Food-friendly words; 120 x 124 = 14,880 codes. Codes are checked for
 # collisions, never reused, and matched without regard to capitals.
@@ -63,6 +66,7 @@ def _call(method: str, table: str, **kwargs):
     try:
         return supabase.request(method, table, **kwargs)
     except supabase.SupabaseError as e:
+        log.warning("Favorites call failed: %s", e)
         raise FavoritesUnavailable("Favorites aren't available right now. Try again soon.") from e
 
 
@@ -169,6 +173,7 @@ def popular(limit: int = 12) -> list[SharedRecipe]:
                 "limit": str(limit),
             },
         )
-    except supabase.SupabaseError:
+    except supabase.SupabaseError as e:
+        log.warning("Popular recipes call failed: %s", e)
         return []
     return [SharedRecipe(**r) for r in rows]

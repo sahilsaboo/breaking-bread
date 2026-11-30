@@ -60,6 +60,7 @@ alter table public.recipes   enable row level security;
 alter table public.devices   enable row level security;
 alter table public.favorites enable row level security;
 revoke all on public.recipes, public.devices, public.favorites from anon, authenticated;
+-- service_role's access is granted in 0002 (newer projects don't grant it by default).
 
 -- Retention: every night, delete what nobody is using.
 -- - Recipes not opened for 30 days that nobody has saved. Saved recipes stay,

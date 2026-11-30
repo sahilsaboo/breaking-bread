@@ -158,6 +158,25 @@ def test_plan_exposes_the_recipe_key(fakes, db):  # noqa: F811
     assert build_plan(store.get_extraction(job.recipe_id), "02139", []).recipe_key == KEY
 
 
+def test_a_demo_video_is_added_to_the_shared_database_so_it_can_be_saved(fakes, db, monkeypatch, tmp_path):  # noqa: F811
+    _, calls = fakes
+    extraction = run(Store())
+    db.tables["recipes"].clear()  # as if it only ever came from the committed file
+    monkeypatch.setattr(cache, "DEMO_DIR", tmp_path / "demo")
+    path = cache.demo_fixture_path(KEY)
+    path.parent.mkdir()
+    path.write_text(cache._dump(extraction), encoding="utf-8")
+    work = (len(calls["claude"]), calls["download"])
+
+    run(Store())
+
+    assert (len(calls["claude"]), calls["download"]) == work
+    assert [r["key"] for r in db.tables["recipes"]] == [KEY]
+    client = TestClient(app)
+    device = client.post("/api/devices").json()
+    assert client.put(f"/api/devices/{device['device_id']}/favorites/{KEY}").json()["favorite_count"] == 1
+
+
 # --- Favorites and sync codes ---------------------------------------------------
 
 

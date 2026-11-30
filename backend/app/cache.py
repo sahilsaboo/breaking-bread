@@ -169,6 +169,10 @@ def get(key: str, *, recipe_id: str) -> Extraction | None:
     if not enabled():
         return None
     hit = _demo_fixture(key, recipe_id)
+    if hit is not None and shareable(key) and supabase.configured():
+        # Demo videos also need a shared row, or nobody could favorite them.
+        if _shared_get(key, recipe_id) is None:
+            _shared_put(key, hit)
     if hit is None and shareable(key) and supabase.configured():
         hit = _shared_get(key, recipe_id)
     if hit is None:
