@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/format";
 import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustrations";
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 
+import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Illustration, MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
 import { TermText } from "../results/TermText";
@@ -159,7 +160,7 @@ export function CookMode({
 
         <section aria-live="polite">
           {done ? (
-            <FinishedCard onRestart={() => goTo(0)} backToPlan={backToPlan} />
+            <FinishedCard onRestart={() => goTo(0)} backToPlan={backToPlan} recipeKey={plan.recipe_key ?? null} />
           ) : (
             <StepCard
               key={step.order}
@@ -285,12 +286,27 @@ function Callout({
   );
 }
 
-function FinishedCard({ onRestart, backToPlan }: { onRestart: () => void; backToPlan: string }) {
+function FinishedCard({
+  onRestart,
+  backToPlan,
+  recipeKey,
+}: {
+  onRestart: () => void;
+  backToPlan: string;
+  recipeKey: string | null;
+}) {
   return (
     <article className="card flex motion-safe:animate-step-in flex-col items-center gap-4 p-8 text-center">
       <MonoIllustration name="party-popper" size={96} tint="bg-accent-soft" />
       <h1 className="text-3xl font-extrabold tracking-tight">You cooked it!</h1>
       <p className="text-muted">Enjoy your meal. Put leftovers in the fridge within 2 hours.</p>
+      {/* Right after cooking is when people know whether they'd make it again. Pasted text has no key. */}
+      {recipeKey && (
+        <div className="w-full rounded-2xl bg-sorbet-soft px-4 py-4">
+          <p className="font-bold">Want to make it again?</p>
+          <FavoriteButton recipeKey={recipeKey} centered />
+        </div>
+      )}
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" className="btn-secondary" onClick={onRestart}>
           See the steps again
