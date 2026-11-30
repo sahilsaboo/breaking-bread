@@ -42,4 +42,6 @@ jobs:
       - name: api-types.ts matches openapi.json
         run: npm run gen:api && git diff --exit-code src/lib/api-types.ts
       - run: npm run lint
+      # PageProps/LayoutProps come from Next.js's generated route types.
+      - run: npx next typegen
       - run: npx tsc --noEmit
