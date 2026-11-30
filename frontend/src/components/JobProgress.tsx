@@ -37,7 +37,7 @@ export function JobProgress({ jobId }: { jobId: string }) {
         if (cancelled) return;
         setJob(next);
         if (next.status === "done" && next.recipe_id) {
-          router.replace(`/recipes/${next.recipe_id}/location`);
+          router.replace(`/recipes/${next.recipe_id}`);
         } else if (next.status === "running") {
           timer = setTimeout(poll, POLL_MS);
         }

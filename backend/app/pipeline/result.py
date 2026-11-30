@@ -2,6 +2,11 @@ from dataclasses import dataclass
 
 from app.models import Macros, Product, Recipe, Step
 
+# Bump when the steps prompt changes in a way old cached steps should follow.
+# Old steps are rewritten in place (app/step_upgrade.py) instead of re-running
+# extraction, so their video times are kept. 1: grouped steps; 2: one short action each.
+STEPS_VERSION = 2
+
 
 @dataclass
 class Extraction:
@@ -19,3 +24,5 @@ class Extraction:
     # The video's shared-database key (tiktok:<id>), used for favorites.
     # None for pasted text and short links that never resolved.
     key: str | None = None
+    # Which steps prompt wrote `steps` (see STEPS_VERSION).
+    steps_version: int = STEPS_VERSION

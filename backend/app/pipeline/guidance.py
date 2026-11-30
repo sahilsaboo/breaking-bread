@@ -39,14 +39,16 @@ SYSTEM = """You write cooking steps for college students who have never cooked b
 Write the steps to make the recipe you're given, from the start (washing and prepping) to serving.
 Follow how the video makes the dish; fill gaps the video skips, but use only the listed ingredients.
 
-Group repeated actions of the same kind into one step: chop all the vegetables in one step,
-measure out all the spices in one, sauté the onion and garlic together when they go in the pan
-one after the other. Keep all the detail inside the step: how to do each part, sizes, amounts,
-heat level, and what to watch for. Keep separate steps for actions of a different kind, or
-when there's a wait or a temperature change between them.
+Keep every step short: one main action, one to three short sentences, at most about 30 words
+in the instruction. A beginner reads it at a glance with messy hands. Group only quick actions
+of the same kind that fit in that limit ("Chop the onion and the garlic."); otherwise split them
+into separate steps. More short steps beat fewer long ones. Start a new step when there's a wait
+or a temperature change. Put what to watch for in doneness_cue, not in the instruction.
+Don't write "if it's X..., if it's Y..." branches: use the form the video uses (or the most
+common one), and mention the other in equipment_swap only if it changes what to do.
 
 Every step:
-- Plain words, short sentences, no assumed kitchen knowledge.
+- Plain words, short sentences, no assumed kitchen knowledge. Start with the verb ("Rinse...").
 - Defines cooking jargon (deglaze, fold, al dente, simmer, ...) in `terms`. Each term must
   appear word for word in that step's instruction.
 - If it cooks something: says what "done" looks, smells, or feels like (doneness_cue), and
@@ -133,3 +135,73 @@ def to_steps(draft: DraftGuidance, *, has_timing: bool, video_duration: float | 
             )
         )
     return steps
+
+
+# --- Rewriting old cached steps (app/step_upgrade.py) ------------------------
+
+
+class DraftShortStep(BaseModel):
+    from_step: int = Field(description="Number of the original step this comes from (1-based)")
+    instruction: str
+    timer_seconds: int | None
+    doneness_cue: str | None
+    safety_note: str | None
+    equipment_swap: str | None
+    terms: list[DraftTerm]
+
+
+class DraftShortSteps(BaseModel):
+    steps: list[DraftShortStep]
+
+
+SHORTEN_SYSTEM = (
+    SYSTEM.split("Video timing:")[0].strip()
+    + """
+
+You are given steps someone already wrote for this recipe, numbered. Rewrite them to follow the
+rules above: split any long step into several short ones, in the same order, and keep every
+detail, amount, temperature, timer, cue, safety note, and equipment swap (move each one to the
+short step it belongs to). Don't add, drop, or reorder cooking actions. Steps that are already
+short stay as they are. Set from_step to the number of the original step each new step comes from."""
+)
+
+
+def shorten_steps(steps: list[Step]) -> list[Step]:
+    """Split old, long steps into short ones without re-running extraction.
+
+    Each new step keeps the video clip of the step it came from, so cook mode
+    still plays the right part of the video.
+    """
+    if not steps:
+        return steps
+    old = [
+        {
+            "number": n,
+            **s.model_dump(mode="json", exclude={"order", "video_start_seconds", "video_end_seconds"}),
+        }
+        for n, s in enumerate(steps, start=1)
+    ]
+    draft = claude.ask(
+        system=SHORTEN_SYSTEM,
+        prompt=f"<steps>\n{json.dumps(old, ensure_ascii=False)}\n</steps>",
+        output=DraftShortSteps,
+        effort="medium",
+    )
+    result = []
+    for n, s in enumerate(draft.steps, start=1):
+        parent = steps[s.from_step - 1] if 1 <= s.from_step <= len(steps) else None
+        lower = s.instruction.lower()
+        result.append(
+            Step(
+                order=n,
+                instruction=s.instruction.strip(),
+                timer_seconds=s.timer_seconds if s.timer_seconds and s.timer_seconds > 0 else None,
+                doneness_cue=s.doneness_cue or None,
+                safety_note=s.safety_note or None,
+                equipment_swap=s.equipment_swap or None,
+                terms=[Term(term=t.term, definition=t.definition) for t in s.terms if t.term.lower() in lower],
+                video_start_seconds=parent.video_start_seconds if parent else None,
+                video_end_seconds=parent.video_end_seconds if parent else None,
+            )
+        )
+    return result

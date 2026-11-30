@@ -24,6 +24,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
@@ -97,6 +98,7 @@ def _dump(e: Extraction, **extra: object) -> str:
         {
             **extra,
             "recipe": e.recipe.model_dump(mode="json"),
+            "steps_version": e.steps_version,
             "steps": [s.model_dump(mode="json") for s in e.steps],
             "products": {k: p.model_dump(mode="json") for k, p in e.products.items()},
             "macros_total": e.macros_total.model_dump(mode="json"),
@@ -113,6 +115,8 @@ def _load(data: str, recipe_id: str) -> Extraction:
         steps=[Step.model_validate(s) for s in d["steps"]],
         products={k: Product.model_validate(p) for k, p in d["products"].items()},
         macros_total=Macros.model_validate(d["macros_total"]),
+        # Saved before steps were versioned: the original grouped steps.
+        steps_version=d.get("steps_version", 1),
     )
 
 
@@ -170,9 +174,14 @@ def get(key: str, *, recipe_id: str) -> Extraction | None:
         return None
     hit = _demo_fixture(key, recipe_id)
     if hit is not None and shareable(key) and supabase.configured():
-        # Demo videos also need a shared row, or nobody could favorite them.
-        if _shared_get(key, recipe_id) is None:
+        shared = _shared_get(key, recipe_id)
+        if shared is None:
+            # Demo videos also need a shared row, or nobody could favorite them.
             _shared_put(key, hit)
+        elif shared.steps_version > hit.steps_version:
+            # The backend upgraded the shared row's steps (app/step_upgrade.py)
+            # but the committed fixture is older: serve the newer steps.
+            hit = replace(hit, steps=shared.steps, steps_version=shared.steps_version)
     if hit is None and shareable(key) and supabase.configured():
         hit = _shared_get(key, recipe_id)
     if hit is None:

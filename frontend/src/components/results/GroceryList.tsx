@@ -27,7 +27,9 @@ export function GroceryList({ plan }: { plan: MealPlan }) {
                   {item.product.product_name}
                 </span>
                 <span className="text-sm text-muted">
-                  for {item.name} · {item.product.store_name}
+                  for {item.name.toLowerCase()}
+                  {/* Estimates have no real store; the tag on the right already says "estimate". */}
+                  {item.product.price_type === "store price" && ` · ${item.product.store_name}`}
                 </span>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
