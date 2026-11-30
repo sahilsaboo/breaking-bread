@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { api, ApiError, type MealPlan } from "@/lib/api";
 
+import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Notice } from "../Notice";
 import { CostSummary } from "./CostSummary";
 import { GroceryList } from "./GroceryList";
@@ -27,7 +28,7 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
     return (
       <Notice tone="danger" title="We couldn't build your plan">
         {error}{" "}
-        <Link href="/" className="font-medium underline">
+        <Link href="/new" className="font-medium underline">
           Start over
         </Link>
       </Notice>
@@ -55,6 +56,7 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
             ? `Makes about ${plan.servings.value} servings (our guess, the video didn't say)`
             : `Makes ${plan.servings.value} servings`}
         </p>
+        {plan.recipe_key && <FavoriteButton recipeKey={plan.recipe_key} />}
       </header>
 
       <CostSummary plan={plan} />
@@ -69,7 +71,7 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
         <Link href={`/recipes/${recipeId}/pantry?zip=${zip}`} className="btn-secondary">
           ← Change what I have
         </Link>
-        <Link href="/" className="btn-secondary">
+        <Link href="/new" className="btn-secondary">
           Try another video
         </Link>
       </div>

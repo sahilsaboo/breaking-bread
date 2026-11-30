@@ -108,6 +108,38 @@ class MealPlan(BaseModel):
     steps: list[Step]
     costs: Costs
     macros_per_serving: Macros
+    recipe_key: str | None = Field(
+        default=None, description="Shared-database key for favorites (tiktok:<id>); None for pasted text"
+    )
+
+
+# --- Shared recipes and favorites (docs/decisions.md #15) -------------------
+
+
+class SharedRecipe(BaseModel):
+    """A recipe in the shared database, for the Favorites and Popular lists.
+    Open it by posting `source_url` to /api/recipes; it loads instantly."""
+
+    key: str
+    title: str
+    creator: str | None = None
+    source_url: str
+    favorite_count: int
+
+
+class Device(BaseModel):
+    device_id: str
+    sync_code: str = Field(description="Two words, like CrispyBasil, that restore these favorites anywhere")
+
+
+class RestoreRequest(BaseModel):
+    sync_code: str = Field(max_length=60)
+
+
+class FavoriteState(BaseModel):
+    recipe_key: str
+    favorited: bool
+    favorite_count: int = Field(description="How many people saved this recipe")
 
 
 # --- Jobs -----------------------------------------------------------------

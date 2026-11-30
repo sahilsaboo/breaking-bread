@@ -11,7 +11,7 @@ Success = this flow works reliably end to end. Prioritize work that completes th
 
 ## Scope rules
 - Stretch goal only: nearby stores where the user can buy ingredients. Don't start it until the core flow works.
-- Out of scope: built-in recipe library, fridge/pantry "what can I make" workflow, recommendations based on goals/likes/dislikes, weekly spend tracking, direct ordering or checkout, native mobile app.
+- Out of scope: built-in recipe library (except the Popular recipes list, decision #15), fridge/pantry "what can I make" workflow, recommendations based on goals/likes/dislikes, weekly spend tracking, direct ordering or checkout, native mobile app.
 - If a request drifts into an out-of-scope item, say so before doing the work.
 
 ## Product principles
@@ -34,7 +34,7 @@ When a decision is made, record it in `docs/decisions.md`.
 - LLM: Claude API. Ask for JSON and validate it against Pydantic models. One shared schema (see `docs/technical-spec.md`) covers ingredients, grocery list, cost, macros, and steps.
 - Macros: USDA FoodData Central, behind a `get_macros` adapter.
 - Prices: behind a `get_price` adapter, stubbed until the source is decided. Don't hardcode a vendor.
-- Cache: SQLite for extraction results (by canonical URL) and USDA `fdcId` mappings, best-effort because the free host wipes its disk. Demo reels are committed as JSON fixtures loaded at startup. No auth, accounts, or stored user data; flag it before adding any.
+- Cache: SQLite for extraction results (by canonical URL) and USDA `fdcId` mappings, best-effort because the free host wipes its disk. Demo reels are committed as JSON fixtures loaded at startup. No auth, accounts, or stored user data beyond the anonymous favorites in decision #15; flag anything more before adding it.
 - Required fallback: when link extraction fails, show a clear error and let the user paste caption or ingredient text.
 - Hosting: frontend on Vercel; backend on Render's free tier via `render.yaml` (512 MB RAM, sleeps after 15 min idle, disk wiped on restart). Not Vercel Services: backend functions don't share memory or allow long-running extraction. Keep backend memory use under 512 MB.
 - Routing: every backend route lives under `/api`. The browser only calls `/api/*` on the frontend's own domain, and `frontend/next.config.ts` forwards it to `BACKEND_URL` (default http://localhost:8000).
@@ -59,6 +59,7 @@ When a decision is made, record it in `docs/decisions.md`.
 ## Current state
 - With `ANTHROPIC_API_KEY` set (in `backend/.env` locally), links run the real pipeline in `backend/app/pipeline/extract.py`: cache check → caption via yt-dlp → audio download + faster-whisper on every link (except videos over 10 minutes), because the transcript times drive cook mode's step-by-step video clips → three Claude calls: one structures the recipe from caption + transcript together (servings said out loud included), then steps and estimates run in parallel. A failed download doesn't fail a complete caption recipe. The frame stage isn't built yet.
 - Repeat links and pasted text are served from a SQLite cache (`backend/app/cache.py`, `backend/.cache/`) with no download or Claude calls. Bump `CACHE_VERSION` when prompts or the output schema change; `EXTRACTION_CACHE=off` reprocesses everything. Best effort: Render wipes the disk on restart. Demo videos with a committed file in `backend/app/fixtures/demo/` are checked first and served instantly even right after a restart; `CACHE_VERSION` doesn't affect them, so re-save them yourself.
+- Shared database (decision #15): with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set, video results are also stored in Supabase (`backend/app/adapters/supabase.py`, plain REST, no SDK) so anyone repeating a video gets it instantly after restarts. Favorites (`backend/app/favorites.py`, `/api/devices/...`) use a device id in localStorage (`frontend/src/lib/device.ts`) plus a two-word sync code; the home page shows Popular recipes. Schema and the nightly 30-day cleanup: `supabase/migrations/` (run in Supabase's SQL Editor). Tests use a fake Supabase (`backend/tests/test_favorites.py`) and never reach the real one.
 - Every job logs its Claude calls and tokens, with a list-price estimate, to the console and `backend/.cache/usage.jsonl` (`backend/app/usage.py`). Use it to measure cost changes; the MIT gateway's dashboard is the real bill.
 - Prices and macros are Claude estimates (`backend/app/pipeline/estimates.py`), always tagged `estimate` / approximate, until the price source (#1) and USDA adapter land.
 - Without a key, or with `PIPELINE_MODE=stub`, every link returns the sample recipe in `backend/app/fixtures/sample_recipe.json` with simulated progress (one stage every `STUB_STAGE_SECONDS`). A link containing `stub-fail` fails on purpose. Stub code is marked `STUB:`. Tests always run in stub mode (`backend/tests/conftest.py`) and fake external services.

@@ -47,7 +47,7 @@ export function PantryCheckoff({ recipeId, zip }: { recipeId: string; zip: strin
     return (
       <Notice tone="danger" title="We lost this recipe">
         {error}{" "}
-        <Link href="/" className="font-medium underline">
+        <Link href="/new" className="font-medium underline">
           Start over
         </Link>
       </Notice>

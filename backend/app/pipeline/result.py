@@ -16,3 +16,6 @@ class Extraction:
     steps: list[Step]
     products: dict[str, Product]  # by ingredient id
     macros_total: Macros  # whole recipe, not per serving
+    # The video's shared-database key (tiktok:<id>), used for favorites.
+    # None for pasted text and short links that never resolved.
+    key: str | None = None

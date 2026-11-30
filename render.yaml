@@ -33,6 +33,12 @@ services:
       # each extra thread costs memory.
       - key: WHISPER_THREADS
         value: "1"
+      # Shared database for recipes and favorites (docs/decisions.md #15).
+      # Render prompts for the secret key; never commit it.
+      - key: SUPABASE_URL
+        value: https://gkhjzintjxemywvqfinn.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false
       # Temporary: enables /api/spike (decision #13). Render prompts for the
       # value; leave it empty to keep the spike routes switched off.
       - key: SPIKE_TOKEN

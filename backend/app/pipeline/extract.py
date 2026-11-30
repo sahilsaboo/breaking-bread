@@ -230,6 +230,8 @@ def real_extraction(
         on_stage(Stage.merge)
         # The transcript times let cook mode follow along with the video.
         result = _finish(recipe, caption=caption, segments=segments or None, video_duration=info.duration)
+        if cache.shareable(video_key):
+            result.key = video_key
         cache.put([link_key, video_key], result)
         return result
     except video.VideoError as e:

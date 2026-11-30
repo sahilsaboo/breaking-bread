@@ -58,6 +58,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Popular Recipes
+         * @description Recipes anyone can open instantly, most saved first, for the landing
+         *     page. Empty if the shared database is off.
+         */
+        get: operations["popular_recipes_api_recipes_popular_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{recipe_id}": {
         parameters: {
             query?: never;
@@ -87,6 +108,79 @@ export interface paths {
         /** Plan Recipe */
         post: operations["plan_recipe_api_recipes__recipe_id__plan_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Device
+         * @description A new browser: a random id plus a sync code to restore it elsewhere.
+         */
+        post: operations["create_device_api_devices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Device */
+        post: operations["restore_device_api_devices_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Favorites */
+        get: operations["list_favorites_api_devices__device_id__favorites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/favorites/{recipe_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Favorite State */
+        get: operations["favorite_state_api_devices__device_id__favorites__recipe_key__get"];
+        /** Add Favorite */
+        put: operations["add_favorite_api_devices__device_id__favorites__recipe_key__put"];
+        post?: never;
+        /** Remove Favorite */
+        delete: operations["remove_favorite_api_devices__device_id__favorites__recipe_key__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -124,6 +218,28 @@ export interface components {
             url?: string | null;
             /** Text */
             text?: string | null;
+        };
+        /** Device */
+        Device: {
+            /** Device Id */
+            device_id: string;
+            /**
+             * Sync Code
+             * @description Two words, like CrispyBasil, that restore these favorites anywhere
+             */
+            sync_code: string;
+        };
+        /** FavoriteState */
+        FavoriteState: {
+            /** Recipe Key */
+            recipe_key: string;
+            /** Favorited */
+            favorited: boolean;
+            /**
+             * Favorite Count
+             * @description How many people saved this recipe
+             */
+            favorite_count: number;
         };
         /** GroceryItem */
         GroceryItem: {
@@ -237,6 +353,11 @@ export interface components {
             steps: components["schemas"]["Step"][];
             costs: components["schemas"]["Costs"];
             macros_per_serving: components["schemas"]["Macros"];
+            /**
+             * Recipe Key
+             * @description Shared-database key for favorites (tiktok:<id>); None for pasted text
+             */
+            recipe_key?: string | null;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -283,12 +404,34 @@ export interface components {
             /** Ingredients */
             ingredients: components["schemas"]["Ingredient"][];
         };
+        /** RestoreRequest */
+        RestoreRequest: {
+            /** Sync Code */
+            sync_code: string;
+        };
         /** Servings */
         Servings: {
             /** Value */
             value: number;
             /** Estimated */
             estimated: boolean;
+        };
+        /**
+         * SharedRecipe
+         * @description A recipe in the shared database, for the Favorites and Popular lists.
+         *     Open it by posting `source_url` to /api/recipes; it loads instantly.
+         */
+        SharedRecipe: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Creator */
+            creator?: string | null;
+            /** Source Url */
+            source_url: string;
+            /** Favorite Count */
+            favorite_count: number;
         };
         /**
          * Stage
@@ -435,6 +578,37 @@ export interface operations {
             };
         };
     };
+    popular_recipes_api_recipes_popular_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRecipe"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_recipe_api_recipes__recipe_id__get: {
         parameters: {
             query?: never;
@@ -488,6 +662,186 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MealPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_device_api_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+        };
+    };
+    restore_device_api_devices_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_favorites_api_devices__device_id__favorites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRecipe"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    favorite_state_api_devices__device_id__favorites__recipe_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                recipe_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_favorite_api_devices__device_id__favorites__recipe_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                recipe_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_favorite_api_devices__device_id__favorites__recipe_key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                recipe_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteState"];
                 };
             };
             /** @description Validation Error */

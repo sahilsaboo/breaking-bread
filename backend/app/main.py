@@ -14,8 +14,19 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelna
 from fastapi import APIRouter, FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
+from app import favorites  # noqa: E402
 from app.jobs import store  # noqa: E402
-from app.models import CreateRecipeRequest, Job, MealPlan, PlanRequest, Recipe  # noqa: E402
+from app.models import (  # noqa: E402
+    CreateRecipeRequest,
+    Device,
+    FavoriteState,
+    Job,
+    MealPlan,
+    PlanRequest,
+    Recipe,
+    RestoreRequest,
+    SharedRecipe,
+)
 from app.pipeline.extract import InvalidLinkError, validate_link  # noqa: E402
 from app.pipeline.plan import UnknownIngredientError, build_plan  # noqa: E402
 
@@ -34,7 +45,7 @@ router = APIRouter(prefix="/api")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(","),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -64,6 +75,13 @@ def get_job(job_id: str) -> Job:
     return job
 
 
+@router.get("/recipes/popular")
+def popular_recipes(limit: int = 12) -> list[SharedRecipe]:
+    """Recipes anyone can open instantly, most saved first, for the landing
+    page. Empty if the shared database is off."""
+    return favorites.popular(max(1, min(limit, 50)))
+
+
 @router.get("/recipes/{recipe_id}")
 def get_recipe(recipe_id: str) -> Recipe:
     recipe = store.get_recipe(recipe_id)
@@ -81,6 +99,49 @@ def plan_recipe(recipe_id: str, body: PlanRequest) -> MealPlan:
         return build_plan(extraction, body.zip_code, body.owned_ingredient_ids)
     except UnknownIngredientError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+# --- Favorites (no accounts; docs/decisions.md #15) ---------------------------
+
+
+def _favorites_call(fn, *args):
+    try:
+        return fn(*args)
+    except favorites.NotFound as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except favorites.FavoritesUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+
+
+@router.post("/devices", status_code=201)
+def create_device() -> Device:
+    """A new browser: a random id plus a sync code to restore it elsewhere."""
+    return _favorites_call(favorites.create_device)
+
+
+@router.post("/devices/restore")
+def restore_device(body: RestoreRequest) -> Device:
+    return _favorites_call(favorites.restore, body.sync_code)
+
+
+@router.get("/devices/{device_id}/favorites")
+def list_favorites(device_id: str) -> list[SharedRecipe]:
+    return _favorites_call(favorites.list_favorites, device_id)
+
+
+@router.get("/devices/{device_id}/favorites/{recipe_key}")
+def favorite_state(device_id: str, recipe_key: str) -> FavoriteState:
+    return _favorites_call(favorites.state, device_id, recipe_key)
+
+
+@router.put("/devices/{device_id}/favorites/{recipe_key}")
+def add_favorite(device_id: str, recipe_key: str) -> FavoriteState:
+    return _favorites_call(favorites.set_favorite, device_id, recipe_key, True)
+
+
+@router.delete("/devices/{device_id}/favorites/{recipe_key}")
+def remove_favorite(device_id: str, recipe_key: str) -> FavoriteState:
+    return _favorites_call(favorites.set_favorite, device_id, recipe_key, False)
 
 
 app.include_router(router)

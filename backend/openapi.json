@@ -106,6 +106,51 @@
         }
       }
     },
+    "/api/recipes/popular": {
+      "get": {
+        "summary": "Popular Recipes",
+        "description": "Recipes anyone can open instantly, most saved first, for the landing\npage. Empty if the shared database is off.",
+        "operationId": "popular_recipes_api_recipes_popular_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 12,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedRecipe"
+                  },
+                  "title": "Response Popular Recipes Api Recipes Popular Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes/{recipe_id}": {
       "get": {
         "summary": "Get Recipe",
@@ -193,6 +238,246 @@
           }
         }
       }
+    },
+    "/api/devices": {
+      "post": {
+        "summary": "Create Device",
+        "description": "A new browser: a random id plus a sync code to restore it elsewhere.",
+        "operationId": "create_device_api_devices_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/restore": {
+      "post": {
+        "summary": "Restore Device",
+        "operationId": "restore_device_api_devices_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/favorites": {
+      "get": {
+        "summary": "List Favorites",
+        "operationId": "list_favorites_api_devices__device_id__favorites_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedRecipe"
+                  },
+                  "title": "Response List Favorites Api Devices  Device Id  Favorites Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/favorites/{recipe_key}": {
+      "get": {
+        "summary": "Favorite State",
+        "operationId": "favorite_state_api_devices__device_id__favorites__recipe_key__get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "recipe_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Add Favorite",
+        "operationId": "add_favorite_api_devices__device_id__favorites__recipe_key__put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "recipe_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Favorite",
+        "operationId": "remove_favorite_api_devices__device_id__favorites__recipe_key__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "recipe_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -256,6 +541,49 @@
         "type": "object",
         "title": "CreateRecipeRequest",
         "description": "Start extraction from a link, or from pasted caption/ingredient text."
+      },
+      "Device": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "sync_code": {
+            "type": "string",
+            "title": "Sync Code",
+            "description": "Two words, like CrispyBasil, that restore these favorites anywhere"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "sync_code"
+        ],
+        "title": "Device"
+      },
+      "FavoriteState": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "favorited": {
+            "type": "boolean",
+            "title": "Favorited"
+          },
+          "favorite_count": {
+            "type": "integer",
+            "title": "Favorite Count",
+            "description": "How many people saved this recipe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key",
+          "favorited",
+          "favorite_count"
+        ],
+        "title": "FavoriteState"
       },
       "GroceryItem": {
         "properties": {
@@ -570,6 +898,18 @@
           },
           "macros_per_serving": {
             "$ref": "#/components/schemas/Macros"
+          },
+          "recipe_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Key",
+            "description": "Shared-database key for favorites (tiktok:<id>); None for pasted text"
           }
         },
         "type": "object",
@@ -708,6 +1048,20 @@
         "title": "Recipe",
         "description": "Output of extraction: what the reel says to cook."
       },
+      "RestoreRequest": {
+        "properties": {
+          "sync_code": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Sync Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sync_code"
+        ],
+        "title": "RestoreRequest"
+      },
       "Servings": {
         "properties": {
           "value": {
@@ -726,6 +1080,46 @@
           "estimated"
         ],
         "title": "Servings"
+      },
+      "SharedRecipe": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "creator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "favorite_count": {
+            "type": "integer",
+            "title": "Favorite Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "source_url",
+          "favorite_count"
+        ],
+        "title": "SharedRecipe",
+        "description": "A recipe in the shared database, for the Favorites and Popular lists.\nOpen it by posting `source_url` to /api/recipes; it loads instantly."
       },
       "Stage": {
         "type": "string",

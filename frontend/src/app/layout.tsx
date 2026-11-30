@@ -31,6 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" aria-label="Breaking Bread home">
               <Image src="/logo-light.png" alt="Breaking Bread" width={939} height={772} preload className="h-16 w-auto sm:h-20" />
             </Link>
+            <Link
+              href="/favorites"
+              className="ml-auto rounded-lg px-3 py-2 font-bold text-accent-fg underline-offset-4 hover:underline"
+            >
+              My favorites
+            </Link>
           </div>
         </header>
         <main className="flex w-full flex-1 flex-col pt-6">{children}</main>
