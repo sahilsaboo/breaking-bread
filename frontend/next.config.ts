@@ -6,6 +6,10 @@ import type { NextConfig } from "next";
 const backendUrl = (process.env.BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // Favorites moved onto the landing page; keep old links working.
+  async redirects() {
+    return [{ source: "/favorites", destination: "/#my-favorites", permanent: false }];
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
   },

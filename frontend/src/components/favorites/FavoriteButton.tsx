@@ -81,11 +81,11 @@ export function FavoriteButton({ recipeKey }: { recipeKey: string }) {
       </div>
       {justSaved && (
         <p className="text-sm text-muted">
-          Find it any time in{" "}
-          <Link href="/favorites" className="font-semibold text-accent-ink underline underline-offset-4">
+          Find it any time under{" "}
+          <Link href="/#my-favorites" className="font-semibold text-accent-ink underline underline-offset-4">
             My favorites
-          </Link>
-          .
+          </Link>{" "}
+          on the home page.
         </p>
       )}
       {error && <p className="text-sm text-danger">{error}</p>}
