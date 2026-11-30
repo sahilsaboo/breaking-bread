@@ -21,7 +21,7 @@ export function HeartIcon({ filled, className = "" }: { filled: boolean; classNa
   );
 }
 
-export function FavoriteButton({ recipeKey }: { recipeKey: string }) {
+export function FavoriteButton({ recipeKey, centered = false }: { recipeKey: string; centered?: boolean }) {
   const [favorited, setFavorited] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,8 +73,8 @@ export function FavoriteButton({ recipeKey }: { recipeKey: string }) {
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className={`mt-3 flex flex-col gap-1 ${centered ? "items-center text-center" : ""}`}>
+      <div className={`flex flex-wrap items-center gap-3 ${centered ? "justify-center" : ""}`}>
         <button
           type="button"
           onClick={toggle}
