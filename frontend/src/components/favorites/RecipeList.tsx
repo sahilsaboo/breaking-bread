@@ -10,7 +10,16 @@ import { HeartIcon } from "./FavoriteButton";
 
 // Opening a shared recipe reuses the normal flow: its video link loads
 // instantly because the backend already has it.
-export function RecipeList({ recipes, label }: { recipes: SharedRecipe[]; label: string }) {
+// `stacked` puts the save count under the title, for narrow columns.
+export function RecipeList({
+  recipes,
+  label,
+  stacked = false,
+}: {
+  recipes: SharedRecipe[];
+  label: string;
+  stacked?: boolean;
+}) {
   const router = useRouter();
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +45,17 @@ export function RecipeList({ recipes, label }: { recipes: SharedRecipe[]; label:
               type="button"
               onClick={() => open(r)}
               disabled={opening !== null}
-              className="card flex w-full items-center justify-between gap-3 text-left hover:border-accent"
+              className={`card flex w-full gap-3 text-left hover:border-accent ${
+                stacked ? "flex-col items-start gap-1.5" : "items-center justify-between"
+              }`}
             >
               <span className="min-w-0">
                 <span className="block font-bold text-balance">{r.title}</span>
                 {r.creator && <span className="block truncate text-sm text-muted">@{r.creator}</span>}
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-right text-sm text-muted">
+              <span
+                className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}
+              >
                 {opening === r.key ? (
                   "Opening…"
                 ) : r.favorite_count === 0 ? null : (

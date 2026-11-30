@@ -60,12 +60,21 @@ class NotFound(Exception):
     pass
 
 
+class _Conflict(Exception):
+    """A unique or foreign-key check failed in the database (HTTP 409)."""
+
+    def __init__(self, body: str):
+        self.body = body
+
+
 def _call(method: str, table: str, **kwargs):
     if not supabase.configured():
         raise FavoritesUnavailable("Favorites aren't set up on this server.")
     try:
         return supabase.request(method, table, **kwargs)
     except supabase.SupabaseError as e:
+        if e.status == 409:
+            raise _Conflict(e.body) from e
         log.warning("Favorites call failed: %s", e)
         raise FavoritesUnavailable("Favorites aren't available right now. Try again soon.") from e
 
@@ -75,11 +84,13 @@ def new_code() -> str:
 
 
 def create_device() -> Device:
+    # One insert; the unique index on the code catches the rare repeat.
     for _ in range(20):
-        code = new_code()
-        if not _call("GET", "devices", params={"sync_code": f"ilike.{code}", "select": "id"}):
-            rows = _call("POST", "devices", json={"sync_code": code}, prefer="return=representation")
-            return Device(device_id=rows[0]["id"], sync_code=rows[0]["sync_code"])
+        try:
+            rows = _call("POST", "devices", json={"sync_code": new_code()}, prefer="return=representation")
+        except _Conflict:
+            continue
+        return Device(device_id=rows[0]["id"], sync_code=rows[0]["sync_code"])
     raise FavoritesUnavailable("Couldn't make a sync code. Try again.")
 
 
@@ -102,6 +113,9 @@ def _device_id(device_id: str) -> str:
 
 
 def _touch(device_id: str) -> None:
+    # last_seen_at only matters for the 30-day cleanup of devices with no
+    # favorites, so it's updated when favorites are listed or restored, not
+    # on every save.
     _call(
         "PATCH", "devices", params={"id": f"eq.{device_id}"},
         json={"last_seen_at": datetime.now(UTC).isoformat()}, prefer="return=minimal",
@@ -131,14 +145,19 @@ def state(device_id: str, recipe_key: str) -> FavoriteState:
 
 
 def set_favorite(device_id: str, recipe_key: str, favorited: bool) -> FavoriteState:
-    device_id = _require_device(device_id)
+    """Two database calls: change the favorite, then read the new count. The
+    database itself rejects an unknown device or recipe (foreign keys)."""
+    device_id = _device_id(device_id)
     if favorited:
-        if not _call("GET", "recipes", params={"key": f"eq.{recipe_key}", "select": "key"}):
-            raise NotFound("That recipe isn't saved yet. Open it from its video link first.")
-        _call(
-            "POST", "favorites", json={"device_id": device_id, "recipe_key": recipe_key},
-            prefer="resolution=ignore-duplicates,return=minimal",
-        )
+        try:
+            _call(
+                "POST", "favorites", json={"device_id": device_id, "recipe_key": recipe_key},
+                prefer="resolution=ignore-duplicates,return=minimal",
+            )
+        except _Conflict as e:
+            if "device_id" in e.body:
+                raise NotFound("Unknown device.") from e
+            raise NotFound("That recipe isn't saved yet. Open it from its video link first.") from e
     else:
         _call(
             "DELETE", "favorites",

@@ -42,22 +42,30 @@ export function FavoriteButton({ recipeKey }: { recipeKey: string }) {
   }, [recipeKey]);
 
   async function toggle() {
+    const want = !favorited;
+    const before = { favorited, count };
+    // Show the change right away; the request finishes in the background.
+    setFavorited(want);
+    setCount((c) => Math.max(0, (c ?? 0) + (want ? 1 : -1)));
+    setJustSaved(want);
     setBusy(true);
     setError(null);
     try {
       const device = await ensureDevice();
-      const state = await api.setFavorite(device.device_id, recipeKey, !favorited).catch((err) => {
+      const state = await api.setFavorite(device.device_id, recipeKey, want).catch((err) => {
         // The stored device was cleaned up on the server: start a fresh one.
         if (err instanceof ApiError && err.status === 404 && err.message === "Unknown device.") {
           saveDevice(null);
-          return ensureDevice().then((d) => api.setFavorite(d.device_id, recipeKey, !favorited));
+          return ensureDevice().then((d) => api.setFavorite(d.device_id, recipeKey, want));
         }
         throw err;
       });
       setFavorited(state.favorited);
       setCount(state.favorite_count);
-      setJustSaved(state.favorited);
     } catch (err) {
+      setFavorited(before.favorited);
+      setCount(before.count);
+      setJustSaved(false);
       setError(err instanceof ApiError ? err.message : "Couldn't save that. Try again.");
     } finally {
       setBusy(false);
@@ -72,10 +80,11 @@ export function FavoriteButton({ recipeKey }: { recipeKey: string }) {
           onClick={toggle}
           disabled={busy}
           aria-pressed={favorited}
+          aria-busy={busy}
           className="btn-secondary inline-flex items-center gap-2"
         >
           <HeartIcon filled={favorited} className="text-accent" />
-          {favorited ? "Saved to favorites" : "Save to favorites"}
+          {busy ? (favorited ? "Saving…" : "Removing…") : favorited ? "Saved to favorites" : "Save to favorites"}
         </button>
         {count !== null && count > 0 && <span className="text-sm text-muted">{savedCountLabel(count)}</span>}
       </div>

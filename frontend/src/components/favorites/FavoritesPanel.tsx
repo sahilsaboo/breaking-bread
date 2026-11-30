@@ -47,7 +47,7 @@ export function FavoritesPanel() {
 
       {error && <Notice tone="danger">{error}</Notice>}
       {recipes === null && !error && <p className="text-sm text-muted">Loading…</p>}
-      {recipes && recipes.length > 0 && <RecipeList recipes={recipes} label="My favorites" />}
+      {recipes && recipes.length > 0 && <RecipeList recipes={recipes} label="My favorites" stacked />}
       {recipes && recipes.length === 0 && (
         <p className="card text-sm text-muted">
           Nothing saved yet. Open a recipe and tap <strong>Save to favorites</strong>.
