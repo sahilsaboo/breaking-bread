@@ -81,6 +81,14 @@ def pipeline_mode() -> str:
     return "real" if claude.is_configured() else "stub"
 
 
+def saved_extraction(*, recipe_id: str, url: str | None, text: str | None) -> Extraction | None:
+    """A saved result for this exact link or text, without fetching anything.
+    Short links (vm.tiktok.com/...) only match after their video is looked
+    up, so they miss here and the pipeline finds them instead."""
+    key = cache.key_for_url(url) if url else cache.key_for_text(text or "")
+    return cache.get(key, recipe_id=recipe_id)
+
+
 # --- Stub ----------------------------------------------------------------------
 
 

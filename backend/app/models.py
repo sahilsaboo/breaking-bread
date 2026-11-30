@@ -168,6 +168,10 @@ class Job(BaseModel):
     completed_stages: list[Stage]
     recipe_id: str | None = None
     error: str | None = None
+    cached: bool = Field(
+        default=False,
+        description="Served from a saved copy with no extraction, so there's no progress worth showing",
+    )
 
 
 # --- Requests -------------------------------------------------------------

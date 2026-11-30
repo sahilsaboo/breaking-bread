@@ -82,6 +82,12 @@ export const api = {
     request<FavoriteState>(favoritePath(deviceId, recipeKey), { method: favorited ? "PUT" : "DELETE" }),
 };
 
+// Where to go after starting a recipe. A link or text someone already ran
+// comes back finished, so it skips the progress screen.
+export function pathAfterCreate(job: Job): string {
+  return job.status === "done" && job.recipe_id ? `/recipes/${job.recipe_id}/location` : `/jobs/${job.job_id}`;
+}
+
 function favoritePath(deviceId: string, recipeKey: string) {
   return `/devices/${encodeURIComponent(deviceId)}/favorites/${encodeURIComponent(recipeKey)}`;
 }

@@ -24,6 +24,7 @@ from app.pipeline.extract import (
     ExtractionError,
     pipeline_mode,
     real_extraction,
+    saved_extraction,
     stub_extraction,
 )
 from app.pipeline.result import Extraction
@@ -50,6 +51,7 @@ class _JobRecord:
     recipe_id: str | None = None
     error: str | None = None
     finished: bool = False
+    cached: bool = False
 
 
 class Store:
@@ -68,6 +70,10 @@ class Store:
             text=text,
         )
         record.stage = record.stages[0]
+        if record.mode == "real" and self._finish_from_saved(record):
+            with self._lock:
+                self._jobs[record.job_id] = record
+            return self.get_job(record.job_id)
         with self._lock:
             self._jobs[record.job_id] = record
         if record.mode == "real":
@@ -98,6 +104,7 @@ class Store:
                     stage=None,
                     completed_stages=list(record.stages),
                     recipe_id=record.recipe_id,
+                    cached=record.cached,
                 )
             return Job(
                 job_id=record.job_id,
@@ -105,6 +112,7 @@ class Store:
                 status=JobStatus.running,
                 stage=record.stage,
                 completed_stages=list(record.completed),
+                cached=record.cached,
             )
 
     def get_recipe(self, recipe_id: str) -> Recipe | None:
@@ -115,6 +123,23 @@ class Store:
         return self._results.get(recipe_id)
 
     # --- Real ------------------------------------------------------------------
+
+    def _finish_from_saved(self, record: _JobRecord) -> bool:
+        """A link or text someone already ran finishes before the request
+        returns, so the browser can skip the progress screen."""
+        recipe_id = f"rcp_{uuid.uuid4().hex[:12]}"
+        try:
+            hit = saved_extraction(recipe_id=recipe_id, url=record.url, text=record.text)
+        except Exception:
+            log.exception("Saved-recipe lookup failed for job %s", record.job_id)
+            return False
+        if hit is None:
+            return False
+        self._results[recipe_id] = hit
+        record.recipe_id = recipe_id
+        record.cached = True
+        record.finished = True
+        return True
 
     def _run_real(self, record: _JobRecord) -> None:
         recipe_id = f"rcp_{uuid.uuid4().hex[:12]}"
@@ -135,6 +160,8 @@ class Store:
 
         def on_cache_hit() -> None:
             job_usage.cache_hit = True
+            with self._lock:
+                record.cached = True  # a short link that resolved to a saved video
 
         try:
             result = real_extraction(

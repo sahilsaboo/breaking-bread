@@ -342,6 +342,23 @@ def test_repeat_link_is_served_from_cache_with_no_work(fakes, real_cache):
     assert b.steps == a.steps and b.products == a.products
 
 
+def test_a_saved_link_is_done_before_the_request_returns(fakes, real_cache):
+    _, calls = fakes
+    store = Store()
+    first = store.create_job(url=URL, text=None)
+    assert first.status == JobStatus.running and not first.cached
+    wait(store, first.job_id)
+    work = (len(calls["claude"]), calls["download"], calls.get("metadata", 0))
+
+    # No polling: the create call itself comes back finished.
+    again = store.create_job(url="https://www.tiktok.com/@cook/video/123?_r=1", text=None)
+
+    assert again.status == JobStatus.done and again.cached and again.recipe_id
+    assert store.get_extraction(again.recipe_id).recipe.id == again.recipe_id
+    assert (len(calls["claude"]), calls["download"], calls.get("metadata", 0)) == work
+    assert store.get_job(again.job_id).cached
+
+
 def test_repeat_pasted_text_is_served_from_cache(fakes, real_cache):
     _, calls = fakes
     store = Store()

@@ -312,6 +312,12 @@ export interface components {
             recipe_id?: string | null;
             /** Error */
             error?: string | null;
+            /**
+             * Cached
+             * @description Served from a saved copy with no extraction, so there's no progress worth showing
+             * @default false
+             */
+            cached: boolean;
         };
         /**
          * JobStatus
