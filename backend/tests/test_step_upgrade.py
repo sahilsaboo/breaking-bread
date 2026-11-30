@@ -33,6 +33,16 @@ def test_split_steps_keep_their_original_video_clip(monkeypatch):
     assert new[3].video_start_seconds is None
 
 
+def test_merged_steps_play_from_first_start_to_last_end(monkeypatch):
+    def merge(**_):
+        return DraftShortSteps(steps=[DraftShortStep(from_step=1, to_step=2, instruction="Wash, chop, and simmer.",
+                                                     timer_seconds=300, doneness_cue=None, safety_note=None,
+                                                     equipment_swap=None, terms=[])])
+    monkeypatch.setattr(claude, "ask", merge)
+    (step,) = guidance.shorten_steps(old_steps())
+    assert (step.video_start_seconds, step.video_end_seconds) == (2.0, 20.0)
+
+
 def stored(steps_version=None):
     from app.models import Macros, Recipe, Servings
     e = Extraction(

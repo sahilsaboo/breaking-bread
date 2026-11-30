@@ -39,11 +39,12 @@ SYSTEM = """You write cooking steps for college students who have never cooked b
 Write the steps to make the recipe you're given, from the start (washing and prepping) to serving.
 Follow how the video makes the dish; fill gaps the video skips, but use only the listed ingredients.
 
-Keep every step short: one main action, one to three short sentences, at most about 30 words
-in the instruction. A beginner reads it at a glance with messy hands. Group only quick actions
-of the same kind that fit in that limit ("Chop the onion and the garlic."); otherwise split them
-into separate steps. More short steps beat fewer long ones. Start a new step when there's a wait
-or a temperature change. Put what to watch for in doneness_cue, not in the instruction.
+Keep every step to one task a beginner can read at a glance: two to four short sentences, at
+most about 40 words in the instruction. Group quick actions of the same kind into one step when
+together they fit ("Rinse the lime, jalapeño, and cilantro, then pat them dry. Rinse the avocado
+too."), so the cook isn't tapping through one-line steps; split a task that won't fit. Most
+recipes land around 8 to 18 steps. Start a new step when there's a wait or a temperature change.
+Put what to watch for in doneness_cue, not in the instruction.
 Don't write "if it's X..., if it's Y..." branches: use the form the video uses (or the most
 common one), and mention the other in equipment_swap only if it changes what to do.
 
@@ -141,7 +142,10 @@ def to_steps(draft: DraftGuidance, *, has_timing: bool, video_duration: float | 
 
 
 class DraftShortStep(BaseModel):
-    from_step: int = Field(description="Number of the original step this comes from (1-based)")
+    from_step: int = Field(description="Number of the first original step this comes from (1-based)")
+    to_step: int | None = Field(
+        default=None, description="Number of the last original step merged into this one; null if it's from one step"
+    )
     instruction: str
     timer_seconds: int | None
     doneness_cue: str | None
@@ -159,18 +163,19 @@ SHORTEN_SYSTEM = (
     + """
 
 You are given steps someone already wrote for this recipe, numbered. Rewrite them to follow the
-rules above: split any long step into several short ones, in the same order, and keep every
-detail, amount, temperature, timer, cue, safety note, and equipment swap (move each one to the
-short step it belongs to). Don't add, drop, or reorder cooking actions. Steps that are already
-short stay as they are. Set from_step to the number of the original step each new step comes from."""
+rules above: split any step that's too long, and merge runs of very short steps of the same kind
+into one, keeping the order. Keep every detail, amount, temperature, timer, cue, safety note, and
+equipment swap (move each one to the step it belongs to). Don't add, drop, or reorder cooking
+actions. Steps that already fit the rules stay as they are. Set from_step to the first original
+step each new step comes from, and to_step to the last one when you merged several."""
 )
 
 
 def shorten_steps(steps: list[Step]) -> list[Step]:
-    """Split old, long steps into short ones without re-running extraction.
+    """Rewrite old steps to the current rules without re-running extraction.
 
-    Each new step keeps the video clip of the step it came from, so cook mode
-    still plays the right part of the video.
+    A split step keeps the video clip of the step it came from; a merged step
+    plays from the first merged step's start to the last one's end.
     """
     if not steps:
         return steps
@@ -189,7 +194,10 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
     )
     result = []
     for n, s in enumerate(draft.steps, start=1):
-        parent = steps[s.from_step - 1] if 1 <= s.from_step <= len(steps) else None
+        first, last = s.from_step, max(s.from_step, s.to_step or s.from_step)
+        parents = steps[first - 1 : last] if 1 <= first and last <= len(steps) else []
+        starts = [p.video_start_seconds for p in parents if p.video_start_seconds is not None]
+        ends = [p.video_end_seconds for p in parents if p.video_end_seconds is not None]
         lower = s.instruction.lower()
         result.append(
             Step(
@@ -200,8 +208,8 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
                 safety_note=s.safety_note or None,
                 equipment_swap=s.equipment_swap or None,
                 terms=[Term(term=t.term, definition=t.definition) for t in s.terms if t.term.lower() in lower],
-                video_start_seconds=parent.video_start_seconds if parent else None,
-                video_end_seconds=parent.video_end_seconds if parent else None,
+                video_start_seconds=starts[0] if starts else None,
+                video_end_seconds=ends[-1] if starts and ends else None,
             )
         )
     return result
