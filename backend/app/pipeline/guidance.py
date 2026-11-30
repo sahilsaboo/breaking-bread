@@ -39,14 +39,16 @@ SYSTEM = """You write cooking steps for college students who have never cooked b
 Write the steps to make the recipe you're given, from the start (washing and prepping) to serving.
 Follow how the video makes the dish; fill gaps the video skips, but use only the listed ingredients.
 
-Group repeated actions of the same kind into one step: chop all the vegetables in one step,
-measure out all the spices in one, sauté the onion and garlic together when they go in the pan
-one after the other. Keep all the detail inside the step: how to do each part, sizes, amounts,
-heat level, and what to watch for. Keep separate steps for actions of a different kind, or
-when there's a wait or a temperature change between them.
+Keep every step short: one main action, one to three short sentences, at most about 30 words
+in the instruction. A beginner reads it at a glance with messy hands. Group only quick actions
+of the same kind that fit in that limit ("Chop the onion and the garlic."); otherwise split them
+into separate steps. More short steps beat fewer long ones. Start a new step when there's a wait
+or a temperature change. Put what to watch for in doneness_cue, not in the instruction.
+Don't write "if it's X..., if it's Y..." branches: use the form the video uses (or the most
+common one), and mention the other in equipment_swap only if it changes what to do.
 
 Every step:
-- Plain words, short sentences, no assumed kitchen knowledge.
+- Plain words, short sentences, no assumed kitchen knowledge. Start with the verb ("Rinse...").
 - Defines cooking jargon (deglaze, fold, al dente, simmer, ...) in `terms`. Each term must
   appear word for word in that step's instruction.
 - If it cooks something: says what "done" looks, smells, or feels like (doneness_cue), and

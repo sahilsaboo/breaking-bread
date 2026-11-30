@@ -25,9 +25,10 @@ There are no accounts. The user-facing flow is stateless: paste and go. The back
 
 1. **Paste link.** The user pastes a TikTok or Instagram Reel URL. Validate the URL format before doing any work.
 2. **Extraction.** Show a progress state. Extraction can take 30–90 seconds, so the UI should show which stage is running.
-3. **Location.** Prompt for a ZIP code, with optional browser geolocation. Use it to find nearby stores and prices where the pricing source supports it.
-4. **Pantry checkoff.** Show the extracted ingredient list. The user checks off items they already own. This screen is also where the user can spot an ingredient that was extracted incorrectly.
-5. **Results.** A single page shows:
+3. **Recipe check.** Show what was found (title, creator, servings, ingredients with amounts) so the user can confirm it's the right recipe before shopping. Saved and popular recipes open here too.
+4. **Location.** Prompt for a ZIP code, with optional browser geolocation. Use it to find nearby stores and prices where the pricing source supports it.
+5. **Pantry checkoff.** Show the extracted ingredient list. The user checks off items they already own. This screen is also where the user can spot an ingredient that was extracted incorrectly. One tap checks off the basics (salt, pepper, cooking oil; the `staple` flag on each ingredient).
+6. **Results.** A single page shows:
    - the grocery list (items not checked off), with the store and price for each item
    - **trip cost** and **per-meal cost**, side by side
    - macronutrients per serving
@@ -91,7 +92,7 @@ Every recipe's steps include all four of the following:
 3. **Food-safety callouts.** These cover safe internal temperatures for meat, poultry, and eggs, cross-contamination warnings, and leftover storage.
 4. **Equipment swaps.** Assume a basic student kitchen: one skillet, one pot, a sheet pan, a knife, a cutting board, and a microwave. If a recipe calls for anything else (blender, stand mixer, air fryer, wok), offer a workaround using the basic kit.
 
-Keep each step to one action. Use plain language and short sentences.
+Keep each step to one action, at most about 30 words, starting with the verb. Use plain language and short sentences. More short steps beat fewer long ones; no "if it's frozen..., if it's canned..." branches inside a step.
 
 ## Data schema
 

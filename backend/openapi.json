@@ -722,6 +722,12 @@
               }
             ],
             "title": "Fdc Id"
+          },
+          "staple": {
+            "type": "boolean",
+            "title": "Staple",
+            "description": "A basic most kitchens already have (salt, pepper, oil), for the pantry's one-tap shortcut",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -730,7 +736,8 @@
           "name",
           "estimated",
           "source",
-          "confidence"
+          "confidence",
+          "staple"
         ],
         "title": "Ingredient"
       },

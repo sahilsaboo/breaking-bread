@@ -37,6 +37,10 @@ export function PantryCheckoff({ recipeId, zip }: { recipeId: string; zip: strin
     });
   }
 
+  function checkStaples(ids: string[]) {
+    setOwned((prev) => new Set([...prev, ...ids]));
+  }
+
   function onContinue() {
     const params = new URLSearchParams({ zip });
     if (owned.size) params.set("owned", [...owned].join(","));
@@ -56,6 +60,8 @@ export function PantryCheckoff({ recipeId, zip }: { recipeId: string; zip: strin
   if (!recipe) return <p className="text-muted">Loading ingredients…</p>;
 
   const needsCheck = recipe.ingredients.some((i) => i.confidence < LOW_CONFIDENCE);
+  const staples = recipe.ingredients.filter((i) => i.staple);
+  const staplesLeft = staples.filter((i) => !owned.has(i.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,6 +78,18 @@ export function PantryCheckoff({ recipeId, zip }: { recipeId: string; zip: strin
           Some ingredients weren&apos;t said clearly in the video. Compare them with the video before you
           shop.
         </Notice>
+      )}
+
+      {staples.length > 0 && (
+        <button
+          type="button"
+          className="btn-secondary flex-wrap self-start text-left"
+          onClick={() => checkStaples(staples.map((i) => i.id))}
+          disabled={staplesLeft.length === 0}
+        >
+          {staplesLeft.length === 0 ? "✓ Basics checked" : "I have the basics"}
+          <span className="font-normal text-muted">({staples.map((i) => i.name.toLowerCase()).join(", ")})</span>
+        </button>
       )}
 
       <ul className="card flex flex-col divide-y divide-border p-0">
@@ -98,7 +116,8 @@ export function PantryCheckoff({ recipeId, zip }: { recipeId: string; zip: strin
                   </span>
                   <span className="text-sm text-muted">
                     {amountLabel(i)}
-                    {i.estimated && " (estimated)"} · {SOURCE_LABELS[i.source]}
+                    {/* Where it came from only matters when we're unsure about it. */}
+                    {i.confidence < LOW_CONFIDENCE && ` · ${SOURCE_LABELS[i.source]}`}
                   </span>
                 </span>
                 {i.confidence < LOW_CONFIDENCE && (

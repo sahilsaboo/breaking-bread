@@ -25,11 +25,11 @@ export function LocationForm({ recipeId }: { recipeId: string }) {
       </label>
       <input
         id="zip"
-        className="input max-w-40 text-lg tracking-widest"
+        className="input max-w-44 text-lg tracking-wider placeholder:tracking-normal placeholder:text-base"
         inputMode="numeric"
         autoComplete="postal-code"
         maxLength={5}
-        placeholder="02139"
+        placeholder="e.g. 02139"
         value={zip}
         onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))}
         onBlur={() => setTouched(true)}

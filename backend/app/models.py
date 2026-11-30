@@ -8,7 +8,9 @@ TypeScript types are generated from the OpenAPI output of these models
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator
+
+from app.staples import is_staple
 
 IngredientSource = Literal["caption", "transcript", "frames", "pasted", "inferred"]
 PriceType = Literal["store price", "estimate"]
@@ -40,6 +42,11 @@ class Ingredient(BaseModel):
     owned: bool = False
     product: Product | None = None
     fdc_id: int | None = None
+
+    @computed_field(description="A basic most kitchens already have (salt, pepper, oil), for the pantry's one-tap shortcut")
+    @property
+    def staple(self) -> bool:
+        return is_staple(self.name)
 
 
 class Term(BaseModel):

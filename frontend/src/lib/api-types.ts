@@ -293,6 +293,11 @@ export interface components {
             product?: components["schemas"]["Product"] | null;
             /** Fdc Id */
             fdc_id?: number | null;
+            /**
+             * Staple
+             * @description A basic most kitchens already have (salt, pepper, oil), for the pantry's one-tap shortcut
+             */
+            readonly staple: boolean;
         };
         /** Job */
         Job: {
