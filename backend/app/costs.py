@@ -2,6 +2,8 @@
 
 Trip cost: what you'll spend at the store, i.e. full packages for items not owned.
 Per-meal cost: what one serving actually uses, counting owned items too.
+Trip split: trip cost = what this meal uses from the bought packages + what is
+left over for next time (most of a spice jar, most of a bottle of oil).
 """
 
 import math
@@ -43,5 +45,30 @@ def per_meal(ingredients: list[Ingredient], servings: int) -> float:
     return to_cents(used / servings)
 
 
-def compute_costs(ingredients: list[Ingredient], servings: int) -> Costs:
-    return Costs(trip_total=trip_total(ingredients), per_meal=per_meal(ingredients, servings))
+def used_from_trip(ingredient: Ingredient) -> float:
+    """Value of the bought packages this meal uses up.
+
+    Without a weight we can't tell how much is used, so the whole purchase
+    counts as used rather than claiming leftovers we can't back up.
+    """
+    bought = packages_needed(ingredient) * ingredient.product.package_price
+    if ingredient.grams is None:
+        return bought
+    return min(bought, ingredient.grams / ingredient.product.package_size_grams * ingredient.product.package_price)
+
+
+def compute_costs(ingredients: list[Ingredient], servings: int, leftover_names: int = 3) -> Costs:
+    total = trip_total(ingredients)
+    bought = [i for i in ingredients if i.product is not None and not i.owned]
+    used = to_cents(sum(used_from_trip(i) for i in bought))
+    leftovers = sorted(
+        ((packages_needed(i) * i.product.package_price - used_from_trip(i), i.name) for i in bought),
+        reverse=True,
+    )
+    return Costs(
+        trip_total=total,
+        trip_used=min(used, total),
+        trip_leftover=to_cents(max(0.0, total - used)),
+        top_leftovers=[name for value, name in leftovers[:leftover_names] if value >= 0.5],
+        per_meal=per_meal(ingredients, servings),
+    )

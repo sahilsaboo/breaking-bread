@@ -488,6 +488,24 @@
             "type": "number",
             "title": "Trip Total"
           },
+          "trip_used": {
+            "type": "number",
+            "title": "Trip Used",
+            "description": "Part of trip_total this meal uses up"
+          },
+          "trip_leftover": {
+            "type": "number",
+            "title": "Trip Leftover",
+            "description": "Part of trip_total left over for later meals"
+          },
+          "top_leftovers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Leftovers",
+            "description": "Names of the biggest leftovers by value (at most 3, each >= $0.50)"
+          },
           "per_meal": {
             "type": "number",
             "title": "Per Meal"
@@ -508,6 +526,8 @@
         "type": "object",
         "required": [
           "trip_total",
+          "trip_used",
+          "trip_leftover",
           "per_meal"
         ],
         "title": "Costs"
