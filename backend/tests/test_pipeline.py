@@ -361,6 +361,50 @@ def test_failures_are_not_cached(fakes, real_cache):
     assert wait(store, store.create_job(url=URL, text=None).job_id).status == JobStatus.done
 
 
+def test_demo_fixture_is_served_with_no_work_on_an_empty_cache(fakes, real_cache, monkeypatch, tmp_path):
+    from app import cache
+
+    _, calls = fakes
+    # Save a real run as a demo fixture, then start over with an empty cache (a Render restart).
+    first_store = Store()
+    first = wait(first_store, first_store.create_job(url=URL, text=None).job_id)
+    monkeypatch.setattr(cache, "DEMO_DIR", tmp_path / "demo")
+    path = cache.demo_fixture_path("tiktok:123")
+    path.parent.mkdir()
+    path.write_text(cache._dump(first_store.get_extraction(first.recipe_id), key="tiktok:123"), encoding="utf-8")
+    monkeypatch.setenv("CACHE_DB", str(tmp_path / "empty.sqlite3"))
+    work_before = (len(calls["claude"]), calls["download"])
+
+    store = Store()
+    job = wait(store, store.create_job(url="https://www.tiktok.com/@cook/video/123?_r=1&_t=abc", text=None).job_id)
+
+    assert job.status == JobStatus.done
+    assert (len(calls["claude"]), calls["download"]) == work_before
+    assert store.get_extraction(job.recipe_id).recipe.id == job.recipe_id
+
+
+def test_unreadable_demo_fixture_falls_back_to_the_pipeline(fakes, real_cache, monkeypatch, tmp_path):
+    from app import cache
+
+    monkeypatch.setattr(cache, "DEMO_DIR", tmp_path)
+    cache.demo_fixture_path("tiktok:123").write_text('{"recipe": {"title": "old schema"}}', encoding="utf-8")
+    store = Store()
+    assert wait(store, store.create_job(url=URL, text=None).job_id).status == JobStatus.done
+
+
+def test_committed_demo_fixtures_still_match_the_schema():
+    # A model change that breaks a fixture would silently send the demo back to the slow pipeline.
+    from app import cache
+
+    files = sorted(cache.DEMO_DIR.glob("*.json"))
+    assert files, "expected at least one committed demo fixture"
+    for path in files:
+        extraction = cache._load(path.read_text(encoding="utf-8"), "rcp_test")
+        assert cache.demo_fixture_path(cache.key_for_url(extraction.recipe.source_url)) == path
+        assert extraction.recipe.ingredients and extraction.steps
+        build_plan(extraction, "02139", [])
+
+
 def test_cache_keys_match_the_same_video():
     from app import cache
 

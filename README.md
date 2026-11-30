@@ -89,7 +89,7 @@ breaking-bread/
 ├── backend/               # FastAPI pipeline: extract → structure → price → macros → guidance
 │   ├── app/models.py      # Shared data contract (Pydantic)
 │   ├── app/pipeline/      # One module per pipeline step
-│   └── app/fixtures/      # Sample recipe used by the stubs
+│   └── app/fixtures/      # Sample recipe used by the stubs; demo/ holds committed demo-reel results
 ├── docs/
 │   ├── product-brief.md   # The idea, the user, and sprint scope
 │   ├── technical-spec.md  # Pipeline, cost rules, schema, guidance rules

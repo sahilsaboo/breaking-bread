@@ -1,0 +1,531 @@
+{
+  "key": "tiktok:7432820403464146219",
+  "saved_from": "https://www.tiktok.com/@tinekeyounger/video/7432820403464146219?_r=1&_t=ZP-9Abz2RvFGXe",
+  "saved_on": "2026-11-30",
+  "recipe": {
+    "id": "rcp_3f02beea39a7",
+    "source_url": "https://www.tiktok.com/@tinekeyounger/video/7432820403464146219?_r=1&_t=ZP-9Abz2RvFGXe",
+    "title": "Thanksgiving Baked Mac and Cheese",
+    "creator": "tinekeyounger",
+    "servings": {
+      "value": 10,
+      "estimated": true
+    },
+    "ingredients": [
+      {
+        "id": "cavatappi-pasta",
+        "name": "cavatappi pasta",
+        "quantity": 1.0,
+        "unit": "lb",
+        "grams": 454.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.8,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "mozzarella-cheese",
+        "name": "mozzarella cheese",
+        "quantity": 1.0,
+        "unit": "lb",
+        "grams": 454.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "colby-jack-cheese",
+        "name": "colby jack cheese",
+        "quantity": 1.0,
+        "unit": "lb",
+        "grams": 454.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "sharp-cheddar-cheese",
+        "name": "sharp cheddar cheese",
+        "quantity": 8.0,
+        "unit": "oz",
+        "grams": 227.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "salt",
+        "name": "salt",
+        "quantity": null,
+        "unit": null,
+        "grams": 20.0,
+        "estimated": true,
+        "source": "transcript",
+        "confidence": 0.6,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "black-pepper",
+        "name": "black pepper",
+        "quantity": 1.0,
+        "unit": "teaspoon",
+        "grams": 2.0,
+        "estimated": true,
+        "source": "transcript",
+        "confidence": 0.6,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "garlic-powder",
+        "name": "garlic powder",
+        "quantity": 1.0,
+        "unit": "tablespoon",
+        "grams": 9.0,
+        "estimated": true,
+        "source": "transcript",
+        "confidence": 0.5,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "paprika",
+        "name": "paprika",
+        "quantity": 1.0,
+        "unit": "teaspoon",
+        "grams": 2.5,
+        "estimated": true,
+        "source": "transcript",
+        "confidence": 0.6,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "butter",
+        "name": "butter",
+        "quantity": 3.0,
+        "unit": "tablespoon",
+        "grams": 42.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "all-purpose-flour",
+        "name": "all-purpose flour",
+        "quantity": 3.0,
+        "unit": "tablespoon",
+        "grams": 24.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "evaporated-milk",
+        "name": "evaporated milk",
+        "quantity": 12.0,
+        "unit": "oz",
+        "grams": 375.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.85,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "dijon-mustard",
+        "name": "dijon mustard",
+        "quantity": 1.0,
+        "unit": "tablespoon",
+        "grams": 15.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.8,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      },
+      {
+        "id": "heavy-cream",
+        "name": "heavy cream",
+        "quantity": 2.0,
+        "unit": "cup",
+        "grams": 476.0,
+        "estimated": false,
+        "source": "transcript",
+        "confidence": 0.9,
+        "owned": false,
+        "product": null,
+        "fdc_id": null
+      }
+    ]
+  },
+  "steps": [
+    {
+      "order": 1,
+      "instruction": "Turn your oven on to 350°F so it is hot when the mac and cheese is ready to bake. Wash your hands with soap and warm water.",
+      "timer_seconds": null,
+      "doneness_cue": null,
+      "safety_note": null,
+      "equipment_swap": null,
+      "terms": [
+        {
+          "term": "350°F",
+          "definition": "The oven temperature setting in degrees Fahrenheit."
+        }
+      ],
+      "video_start_seconds": null,
+      "video_end_seconds": null
+    },
+    {
+      "order": 2,
+      "instruction": "Fill your big pot about three-quarters full with water. Add about 1 tablespoon of the salt. The water should taste salty, like the ocean. Set the pot on the stove over high heat and wait for it to boil.",
+      "timer_seconds": null,
+      "doneness_cue": "Big bubbles keep rolling up across the whole surface of the water, even when you stir it.",
+      "safety_note": "Keep the pot handle turned in from the edge of the stove so you don't knock it over.",
+      "equipment_swap": null,
+      "terms": [
+        {
+          "term": "boil",
+          "definition": "Heat a liquid until big bubbles rise and break all over the top."
+        }
+      ],
+      "video_start_seconds": 3.8,
+      "video_end_seconds": 9.2
+    },
+    {
+      "order": 3,
+      "instruction": "Pour the 1 lb of cavatappi pasta into the boiling water and stir right away so it doesn't stick. Keep the heat high and cook for 8 minutes, stirring now and then. If you are making the dish the night before, cook it only 7 minutes. The pasta keeps soaking up sauce overnight and would get too soft. When the time is up, drain off the water. Leave the pasta in the pot or on the sheet pan while you make the sauce. You will need the pot for the sauce, so if the pasta is in it, tip it onto the sheet pan.",
+      "timer_seconds": 480,
+      "doneness_cue": "The pasta bends easily but still has a slight firm bite in the middle when you taste one piece. It should not be mushy.",
+      "safety_note": "Boiling water and steam can burn you. Use oven mitts, tilt the pot away from your face, and pour slowly.",
+      "equipment_swap": "No colander: hold the pot lid slightly open over the pot with oven mitts and tip the water slowly into the sink, keeping the pasta in. Or scoop the pasta out with a big spoon or mug onto the sheet pan.",
+      "terms": [
+        {
+          "term": "drain",
+          "definition": "Pour off the cooking water so only the food is left."
+        }
+      ],
+      "video_start_seconds": 12.5,
+      "video_end_seconds": 25.3
+    },
+    {
+      "order": 4,
+      "instruction": "Shred all the cheese yourself: 1 lb mozzarella, 1 lb colby jack, and 8 oz sharp cheddar. Don't use bagged pre-shredded cheese. It has a starchy coating that makes the sauce less smooth. Mix all the shredded cheese together, then split it into two equal piles. One pile goes into the sauce. The other pile gets layered into the dish before baking.",
+      "timer_seconds": null,
+      "doneness_cue": null,
+      "safety_note": "If you cut the cheese with a knife, keep your fingertips curled under, away from the blade. Cut on a cutting board that doesn't slide. Put a damp towel under it if it does.",
+      "equipment_swap": "No grater: use your knife to slice the cheese into thin slices, then cut those into small, thin strips or tiny cubes, about 1/4 inch. Smaller pieces melt faster.",
+      "terms": [
+        {
+          "term": "Shred",
+          "definition": "Cut or grate food into thin, small strips."
+        }
+      ],
+      "video_start_seconds": 25.3,
+      "video_end_seconds": 47.1
+    },
+    {
+      "order": 5,
+      "instruction": "In a small bowl or mug, measure the seasonings: 1 teaspoon salt, 1 teaspoon black pepper, 1 tablespoon garlic powder, and 1 teaspoon paprika. Stir them together. Then split the mix into two equal halves. Half goes in with the butter, and the other half goes in with the cheese later.",
+      "timer_seconds": null,
+      "doneness_cue": null,
+      "safety_note": null,
+      "equipment_swap": null,
+      "terms": [],
+      "video_start_seconds": 47.1,
+      "video_end_seconds": 65.8
+    },
+    {
+      "order": 6,
+      "instruction": "Put the pot (or a deep skillet) on medium heat. Add the 3 tablespoons of butter and let it melt. When the butter is about two-thirds melted, add the first half of your seasoning mix. Stir and cook for 30 seconds. This is called blooming the seasonings.",
+      "timer_seconds": 30,
+      "doneness_cue": "The butter is fully melted and bubbly, and the spices smell strong and toasty but are not turning black.",
+      "safety_note": "Hot butter can spatter. Keep your face back from the pan.",
+      "equipment_swap": "Use the big pot instead of the skillet. The sauce ends up large enough to hold all the pasta, so a skillet may be too small.",
+      "terms": [
+        {
+          "term": "blooming",
+          "definition": "Cooking spices briefly in hot fat so their flavor gets stronger."
+        },
+        {
+          "term": "medium heat",
+          "definition": "The middle setting on your stove knob."
+        }
+      ],
+      "video_start_seconds": 65.8,
+      "video_end_seconds": 79.0
+    },
+    {
+      "order": 7,
+      "instruction": "Add the 3 tablespoons of flour to the butter. Stir constantly for 2 to 3 minutes. This butter-and-flour paste is called a roux. Cooking it this long takes away the raw flour taste and helps keep your sauce from turning grainy.",
+      "timer_seconds": 150,
+      "doneness_cue": "A smooth, bubbly paste that smells a little nutty, with no dry white flour left.",
+      "safety_note": null,
+      "equipment_swap": "No whisk: stir hard with a fork.",
+      "terms": [
+        {
+          "term": "roux",
+          "definition": "A cooked mix of fat and flour used to thicken sauces."
+        }
+      ],
+      "video_start_seconds": 79.0,
+      "video_end_seconds": 88.5
+    },
+    {
+      "order": 8,
+      "instruction": "Open the 12 oz can of evaporated milk. Pour in about a quarter of the can and whisk hard to break up all the lumps. Keep adding the milk a little at a time, whisking after each pour, until the whole can is in. Let it cook for about 1 minute before adding anything else.",
+      "timer_seconds": 60,
+      "doneness_cue": "The sauce is smooth with no lumps and starts to thicken slightly.",
+      "safety_note": null,
+      "equipment_swap": "No whisk: use a fork and stir fast in small circles, pressing out lumps against the side of the pot.",
+      "terms": [
+        {
+          "term": "whisk",
+          "definition": "Stir fast to blend and remove lumps."
+        }
+      ],
+      "video_start_seconds": 88.5,
+      "video_end_seconds": 104.7
+    },
+    {
+      "order": 9,
+      "instruction": "Stir in the 1 tablespoon of dijon mustard. Skip it if you don't like mustard. Keep stirring until the sauce thickens.",
+      "timer_seconds": null,
+      "doneness_cue": "The sauce coats the back of a spoon and leaves a clear line when you drag your finger across the spoon.",
+      "safety_note": null,
+      "equipment_swap": null,
+      "terms": [],
+      "video_start_seconds": 104.7,
+      "video_end_seconds": 114.2
+    },
+    {
+      "order": 10,
+      "instruction": "Still on medium heat, slowly pour in the 2 cups of heavy cream a little at a time, whisking as you go. Once all the cream is in, let it cook for about 2 minutes, stirring often.",
+      "timer_seconds": 120,
+      "doneness_cue": "The sauce is smooth, steaming, and bubbling gently at the edges.",
+      "safety_note": null,
+      "equipment_swap": "No whisk: stir with a fork.",
+      "terms": [],
+      "video_start_seconds": 114.2,
+      "video_end_seconds": 123.5
+    },
+    {
+      "order": 11,
+      "instruction": "Turn the heat down to low. High heat can make cheese curdle and turn the sauce grainy. Take your first pile of cheese and add a handful at a time, stirring until each handful is fully melted before adding more. Once all of that pile is in, stir in the rest of the seasoning mix.",
+      "timer_seconds": null,
+      "doneness_cue": "The sauce is thick, smooth, and glossy, with no lumps of unmelted cheese.",
+      "safety_note": null,
+      "equipment_swap": null,
+      "terms": [
+        {
+          "term": "curdle",
+          "definition": "When cheese or dairy separates into clumps and oil because it got too hot."
+        }
+      ],
+      "video_start_seconds": 123.5,
+      "video_end_seconds": 143.0
+    },
+    {
+      "order": 12,
+      "instruction": "Turn off the heat. Add the drained pasta to the cheese sauce and gently fold it in until every noodle is coated. Taste one noodle, careful because it's hot. If it needs more flavor, add a pinch more salt, pepper, or garlic powder and fold again.",
+      "timer_seconds": null,
+      "doneness_cue": "All the pasta is evenly coated in creamy sauce.",
+      "safety_note": "Let the noodle cool for a few seconds before tasting. The sauce is very hot.",
+      "equipment_swap": null,
+      "terms": [
+        {
+          "term": "fold",
+          "definition": "Gently lift and turn food over with a spoon so it mixes without getting mashed."
+        }
+      ],
+      "video_start_seconds": 143.0,
+      "video_end_seconds": 157.2
+    },
+    {
+      "order": 13,
+      "instruction": "Spoon about half of the mac and cheese into a baking dish and spread it flat. Sprinkle half of your second cheese pile over it. Add the rest of the mac and cheese, then cover the top with the rest of the cheese.",
+      "timer_seconds": null,
+      "doneness_cue": null,
+      "safety_note": null,
+      "equipment_swap": "No baking dish: use the sheet pan if it has raised edges. Spread the mac out evenly and keep it at least half an inch below the rim. The layer will be thinner, so start checking it after about 15 to 20 minutes in the oven.",
+      "terms": [],
+      "video_start_seconds": 157.2,
+      "video_end_seconds": 163.6
+    },
+    {
+      "order": 14,
+      "instruction": "Put the dish in the 350°F oven and bake for 25 to 30 minutes.",
+      "timer_seconds": 1500,
+      "doneness_cue": "All the cheese on top is fully melted and the sauce is bubbling at the edges. Give it up to 5 more minutes if the top cheese isn't melted yet.",
+      "safety_note": "Use oven mitts to put the dish in and take it out. The oven racks and dish are very hot.",
+      "equipment_swap": null,
+      "terms": [],
+      "video_start_seconds": 163.6,
+      "video_end_seconds": 168.8
+    },
+    {
+      "order": 15,
+      "instruction": "Switch the oven to broil and leave the dish in for about 2 minutes. Watch it the whole time through the oven window, because the top can burn fast.",
+      "timer_seconds": 120,
+      "doneness_cue": "The cheese on top is bubbly with golden-brown spots.",
+      "safety_note": "Broiling is very hot and fast. Don't walk away, and use oven mitts to pull the dish out.",
+      "equipment_swap": null,
+      "terms": [
+        {
+          "term": "broil",
+          "definition": "Cooking with strong heat from the top of the oven to brown the surface."
+        }
+      ],
+      "video_start_seconds": 168.8,
+      "video_end_seconds": 180.3
+    },
+    {
+      "order": 16,
+      "instruction": "Set the dish on the stove top or a heat-safe surface and let it rest for about 5 to 10 minutes so the sauce thickens a little. Then scoop and serve. Makes about 10 servings. Store leftovers in a covered container in the fridge within 2 hours, for up to 3 to 4 days. To reheat, microwave a portion with a small splash of water, covered, for 1 to 2 minutes, stirring halfway, until hot all the way through.",
+      "timer_seconds": null,
+      "doneness_cue": null,
+      "safety_note": "The dish and the cheese inside stay very hot for a while. Let it cool a bit before eating.",
+      "equipment_swap": null,
+      "terms": [],
+      "video_start_seconds": null,
+      "video_end_seconds": null
+    }
+  ],
+  "products": {
+    "cavatappi-pasta": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Cavatappi Pasta, 16 oz",
+      "package_size_grams": 454.0,
+      "package_price": 1.29,
+      "price_type": "estimate"
+    },
+    "mozzarella-cheese": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Shredded Mozzarella Cheese, 16 oz",
+      "package_size_grams": 454.0,
+      "package_price": 3.99,
+      "price_type": "estimate"
+    },
+    "colby-jack-cheese": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Colby Jack Cheese Block, 16 oz",
+      "package_size_grams": 454.0,
+      "package_price": 3.99,
+      "price_type": "estimate"
+    },
+    "sharp-cheddar-cheese": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Sharp Cheddar Cheese Block, 8 oz",
+      "package_size_grams": 227.0,
+      "package_price": 2.29,
+      "price_type": "estimate"
+    },
+    "salt": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Iodized Salt, 26 oz",
+      "package_size_grams": 737.0,
+      "package_price": 1.29,
+      "price_type": "estimate"
+    },
+    "black-pepper": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Ground Black Pepper, 3 oz",
+      "package_size_grams": 85.0,
+      "package_price": 2.99,
+      "price_type": "estimate"
+    },
+    "garlic-powder": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Garlic Powder, 3 oz",
+      "package_size_grams": 85.0,
+      "package_price": 1.99,
+      "price_type": "estimate"
+    },
+    "paprika": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Paprika, 2.5 oz",
+      "package_size_grams": 71.0,
+      "package_price": 1.49,
+      "price_type": "estimate"
+    },
+    "butter": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Salted Butter, 1 lb",
+      "package_size_grams": 454.0,
+      "package_price": 3.99,
+      "price_type": "estimate"
+    },
+    "all-purpose-flour": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand All-Purpose Flour, 5 lb",
+      "package_size_grams": 2268.0,
+      "package_price": 2.49,
+      "price_type": "estimate"
+    },
+    "evaporated-milk": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Evaporated Milk, 12 fl oz can",
+      "package_size_grams": 379.0,
+      "package_price": 1.29,
+      "price_type": "estimate"
+    },
+    "dijon-mustard": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Dijon Mustard, 8 oz",
+      "package_size_grams": 227.0,
+      "package_price": 1.69,
+      "price_type": "estimate"
+    },
+    "heavy-cream": {
+      "store_id": "estimate",
+      "store_name": "Estimated prices",
+      "product_name": "Store Brand Heavy Whipping Cream, 1 pint",
+      "package_size_grams": 480.0,
+      "package_price": 2.99,
+      "price_type": "estimate"
+    }
+  },
+  "macros_total": {
+    "calories": 8398.0,
+    "protein_g": 362.0,
+    "carbs_g": 449.0,
+    "fat_g": 574.0,
+    "approximate": true
+  }
+}
