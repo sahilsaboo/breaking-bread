@@ -74,6 +74,14 @@ class FakeSupabase:
                 new.setdefault("id", f"00000000-0000-4000-8000-{len(rows):012d}")
             if table == "recipes":
                 new.setdefault("favorite_count", 0)
+            # Like Postgres via PostgREST: constraint violations are 409s.
+            if table == "favorites":
+                for col, ref_table, ref_col in (("device_id", "devices", "id"), ("recipe_key", "recipes", "key")):
+                    if not any(r[ref_col] == new[col] for r in self.tables[ref_table]):
+                        body = f'{{"code":"23503","details":"Key ({col})=({new[col]}) is not present in table \\"{ref_table}\\"."}}'
+                        raise supabase.SupabaseError("409", 409, body)
+            if table == "devices" and any(r["sync_code"].lower() == new["sync_code"].lower() for r in rows):
+                raise supabase.SupabaseError("409", 409, '{"code":"23505"}')
             existing = next((r for r in rows if all(r[k] == new[k] for k in pk)), None)
             if existing:
                 if "merge-duplicates" in (prefer or ""):
@@ -218,6 +226,29 @@ def test_sync_code_restores_favorites_ignoring_case_and_spaces(fakes, db):  # no
     restored = client.post("/api/devices/restore", json={"sync_code": f"  {spaced.lower()} "}).json()
     assert restored["device_id"] == device["device_id"]
     assert [r["key"] for r in client.get(f"/api/devices/{restored['device_id']}/favorites").json()] == [KEY]
+
+
+def test_saving_takes_two_database_calls(fakes, db):  # noqa: F811
+    run(Store())
+    client = TestClient(app)
+    device = client.post("/api/devices").json()
+    before = db.calls
+    client.put(f"/api/devices/{device['device_id']}/favorites/{KEY}")
+    assert db.calls - before == 2
+
+
+def test_a_repeated_sync_code_gets_a_new_one(fakes, db, monkeypatch):  # noqa: F811
+    codes = iter(["CrispyBasil", "CrispyBasil", "SunnyMango"])
+    monkeypatch.setattr(favorites, "new_code", lambda: next(codes))
+    client = TestClient(app)
+    assert client.post("/api/devices").json()["sync_code"] == "CrispyBasil"
+    assert client.post("/api/devices").json()["sync_code"] == "SunnyMango"
+
+
+def test_an_unknown_device_is_404_with_the_message_the_frontend_expects(fakes, db):  # noqa: F811
+    run(Store())
+    r = TestClient(app).put(f"/api/devices/00000000-0000-4000-8000-00000000abcd/favorites/{KEY}")
+    assert r.status_code == 404 and r.json()["detail"] == "Unknown device."
 
 
 def test_bad_codes_and_unknown_recipes_are_404(fakes, db):  # noqa: F811

@@ -16,7 +16,10 @@ TIMEOUT = httpx2.Timeout(10.0)
 
 
 class SupabaseError(Exception):
-    pass
+    def __init__(self, message: str, status: int | None = None, body: str = ""):
+        super().__init__(message)
+        self.status = status
+        self.body = body
 
 
 def configured() -> bool:
@@ -50,5 +53,5 @@ def request(
     except httpx2.HTTPError as e:
         raise SupabaseError(f"{method} {table}: {e}") from e
     if r.status_code >= 400:
-        raise SupabaseError(f"{method} {table}: {r.status_code} {r.text[:300]}")
+        raise SupabaseError(f"{method} {table}: {r.status_code} {r.text[:300]}", r.status_code, r.text)
     return r.json() if r.content else None
