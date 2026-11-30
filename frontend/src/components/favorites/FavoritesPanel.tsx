@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { api, ApiError, type Device, type SharedRecipe } from "@/lib/api";
@@ -9,7 +8,9 @@ import { saveDevice, useDevice } from "@/lib/device";
 import { Notice } from "../Notice";
 import { RecipeList } from "./RecipeList";
 
-export function MyFavorites() {
+// The landing page's left column: saved recipes, this browser's sync code,
+// and a way to bring favorites back with a code from another device.
+export function FavoritesPanel() {
   const device = useDevice();
   // Favorites as loaded for one device id; anything else means still loading.
   const [loaded, setLoaded] = useState<{ deviceId: string; recipes: SharedRecipe[] } | null>(null);
@@ -36,39 +37,38 @@ export function MyFavorites() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-3xl font-extrabold tracking-tight">My favorites</h1>
-        <p className="mt-2 text-muted">Recipes you saved. Tap one to make it again.</p>
-      </header>
+    <section id="my-favorites" className="flex scroll-mt-6 flex-col gap-5" aria-labelledby="favorites-heading">
+      <div>
+        <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
+          My favorites
+        </h2>
+        <p className="mt-1 text-sm text-muted">Recipes you saved. Tap one to make it again.</p>
+      </div>
 
       {error && <Notice tone="danger">{error}</Notice>}
-      {recipes === null && !error && <p className="text-muted">Loading…</p>}
+      {recipes === null && !error && <p className="text-sm text-muted">Loading…</p>}
       {recipes && recipes.length > 0 && <RecipeList recipes={recipes} label="My favorites" />}
       {recipes && recipes.length === 0 && (
-        <p className="card text-muted">
-          Nothing saved yet. Open a recipe and tap <strong>Save to favorites</strong>.{" "}
-          <Link href="/" className="font-semibold text-accent-ink underline underline-offset-4">
-            Find a recipe
-          </Link>
+        <p className="card text-sm text-muted">
+          Nothing saved yet. Open a recipe and tap <strong>Save to favorites</strong>.
         </p>
       )}
 
       {device && (
-        <section className="card" aria-labelledby="code-heading">
-          <h2 id="code-heading" className="font-extrabold">
+        <div className="card" aria-labelledby="code-heading">
+          <h3 id="code-heading" className="font-extrabold">
             Your sync code
-          </h2>
-          <p className="mt-1 text-sm text-muted">
+          </h3>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-wide break-all">{device.sync_code}</p>
+          <p className="mt-2 text-sm text-muted">
             Write this down. Type it on another phone or laptop, or here after clearing your browser, to get these
             favorites back. Anyone with the code can see and change them.
           </p>
-          <p className="mt-3 font-mono text-2xl font-bold tracking-wide">{device.sync_code}</p>
-        </section>
+        </div>
       )}
 
       <RestoreForm onRestored={restored} hasDevice={!!device} />
-    </div>
+    </section>
   );
 }
 
@@ -79,6 +79,7 @@ function RestoreForm({
   onRestored: (d: Device, list: SharedRecipe[]) => void;
   hasDevice: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +92,7 @@ function RestoreForm({
       const d = await api.restoreDevice(code);
       onRestored(d, await api.listFavorites(d.device_id));
       setCode("");
+      setOpen(false);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't use that code. Try again.");
     } finally {
@@ -98,8 +100,20 @@ function RestoreForm({
     }
   }
 
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="self-start text-sm font-semibold text-accent-ink underline-offset-4 hover:underline"
+      >
+        {hasDevice ? "Use a different sync code" : "Have a sync code? Get your favorites"}
+      </button>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t border-border pt-6">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t border-border pt-5">
       <label htmlFor="sync-code" className="font-extrabold">
         {hasDevice ? "Switch to another sync code" : "Have a sync code?"}
       </label>
@@ -111,6 +125,7 @@ function RestoreForm({
         autoCapitalize="words"
         spellCheck={false}
         placeholder="CrispyBasil"
+        autoFocus
         value={code}
         onChange={(e) => setCode(e.target.value)}
         aria-invalid={!!error}
