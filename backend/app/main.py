@@ -14,7 +14,9 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelna
 from fastapi import APIRouter, FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app import favorites  # noqa: E402
+from contextlib import asynccontextmanager  # noqa: E402
+
+from app import favorites, step_upgrade  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
     CreateRecipeRequest,
@@ -30,7 +32,15 @@ from app.models import (  # noqa: E402
 from app.pipeline.extract import InvalidLinkError, validate_link  # noqa: E402
 from app.pipeline.plan import UnknownIngredientError, build_plan  # noqa: E402
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Rewrite shared recipes' old steps in the background (no-op once done, and in tests).
+    step_upgrade.start_background_upgrade()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Breaking Bread API",
     description="Pasted TikTok/Reel link -> recipe -> grocery list, cost, macros, and guidance.",
     version="0.1.0",
