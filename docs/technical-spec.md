@@ -93,7 +93,7 @@ Every recipe's steps include all four of the following:
 3. **Food-safety callouts.** These cover safe internal temperatures for meat, poultry, and eggs, cross-contamination warnings, and leftover storage.
 4. **Equipment swaps.** Assume a basic student kitchen: one skillet, one pot, a sheet pan, a knife, a cutting board, and a microwave. If a recipe calls for anything else (blender, stand mixer, air fryer, wok), offer a workaround using the basic kit.
 
-Keep each step to one action, at most about 30 words, starting with the verb. Use plain language and short sentences. More short steps beat fewer long ones; no "if it's frozen..., if it's canned..." branches inside a step.
+Keep each step to one task, at most about 40 words, starting with the verb. Group quick actions of the same kind (rinsing produce, measuring spices) so cooks aren't tapping through one-line steps; most recipes land around 8 to 18 steps. Use plain language and short sentences; no "if it's frozen..., if it's canned..." branches inside a step.
 
 ## Data schema
 
