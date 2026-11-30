@@ -88,7 +88,7 @@ export function CookMode({
       <div className="mx-auto w-full max-w-xl px-4">
         <Notice tone="danger" title="We couldn't load the steps">
           {error}{" "}
-          <Link href="/" className="font-medium underline">
+          <Link href="/new" className="font-medium underline">
             Start over
           </Link>
         </Notice>
@@ -298,7 +298,7 @@ function FinishedCard({ onRestart, backToPlan }: { onRestart: () => void; backTo
         <Link href={backToPlan} className="btn-secondary">
           Back to my plan
         </Link>
-        <Link href="/" className="btn-secondary">
+        <Link href="/new" className="btn-secondary">
           Try another video
         </Link>
       </div>

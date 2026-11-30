@@ -5,7 +5,11 @@ instantly, with no download, transcription, or Claude calls. Keys are the
 video's identity (TikTok video id, Instagram reel code) so different
 spellings of the same link match; pasted text is keyed by a hash.
 
-Best effort: the free host wipes its disk on restart, and any cache error is
+Video links are also stored in the shared Supabase database when it's
+configured (docs/decisions.md #15), so a video anyone has run loads instantly
+for everyone and survives restarts. Pasted text stays local.
+
+SQLite is best effort: the free host wipes its disk on restart, and any cache error is
 logged and treated as a miss. Demo videos are the exception: their results are
 committed under app/fixtures/demo/ (one file per cache key, written by
 scripts/save_demo_fixture.py) and checked before SQLite, so a demo link is
@@ -20,9 +24,11 @@ import os
 import re
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
+from app.adapters import supabase
 from app.models import Macros, Product, Recipe, Step
 from app.pipeline.result import Extraction
 
@@ -110,13 +116,69 @@ def _load(data: str, recipe_id: str) -> Extraction:
     )
 
 
+def shareable(key: str) -> bool:
+    """Only whole videos go in the shared database: not pasted text, and not
+    short links, whose video id isn't known until they're fetched."""
+    return key.startswith(("tiktok:", "instagram:"))
+
+
+def _shared_get(key: str, recipe_id: str) -> Extraction | None:
+    try:
+        rows = supabase.request(
+            "GET", "recipes", params={"key": f"eq.{key}", "version": f"eq.{CACHE_VERSION}", "select": "data"}
+        )
+        if not rows:
+            return None
+        # Opening a recipe keeps it from being cleaned up (30 days unused).
+        supabase.request(
+            "PATCH", "recipes", params={"key": f"eq.{key}"}, json={"last_used_at": datetime.now(UTC).isoformat()},
+            prefer="return=minimal",
+        )
+        return _load(json.dumps(rows[0]["data"]), recipe_id)
+    except (supabase.SupabaseError, ValueError, KeyError) as e:
+        log.warning("Shared cache read failed for %s: %s", key, e)
+        return None
+
+
+def _shared_put(key: str, extraction: Extraction) -> None:
+    recipe = extraction.recipe
+    try:
+        supabase.request(
+            "POST",
+            "recipes",
+            json={
+                "key": key,
+                "version": CACHE_VERSION,
+                "data": json.loads(_dump(extraction)),
+                "title": recipe.title,
+                "creator": recipe.creator,
+                "source_url": recipe.source_url,
+                "last_used_at": datetime.now(UTC).isoformat(),
+            },
+            # Upsert without touching favorite_count.
+            prefer="resolution=merge-duplicates,return=minimal",
+        )
+    except supabase.SupabaseError as e:
+        log.warning("Shared cache write failed for %s: %s", key, e)
+
+
 def get(key: str, *, recipe_id: str) -> Extraction | None:
-    """The stored extraction for `key` (a demo fixture first, then SQLite),
-    re-labeled with a fresh recipe id, or None."""
+    """The stored extraction for `key`, re-labeled with a fresh recipe id, or
+    None. Checks a committed demo fixture, then the shared database, then
+    the local SQLite cache."""
     if not enabled():
         return None
-    if (fixture := _demo_fixture(key, recipe_id)) is not None:
-        return fixture
+    hit = _demo_fixture(key, recipe_id)
+    if hit is None and shareable(key) and supabase.configured():
+        hit = _shared_get(key, recipe_id)
+    if hit is None:
+        hit = _sqlite_get(key, recipe_id)
+    if hit is not None and shareable(key):
+        hit.key = key
+    return hit
+
+
+def _sqlite_get(key: str, recipe_id: str) -> Extraction | None:
     try:
         with closing(_connect()) as conn:
             row = conn.execute("SELECT data FROM extractions WHERE key = ? AND version = ?", (key, CACHE_VERSION)).fetchone()
@@ -129,6 +191,9 @@ def get(key: str, *, recipe_id: str) -> Extraction | None:
 def put(keys: list[str], extraction: Extraction) -> None:
     if not enabled():
         return
+    if supabase.configured():
+        for key in dict.fromkeys(k for k in keys if shareable(k)):
+            _shared_put(key, extraction)
     try:
         data = _dump(extraction)
         with closing(_connect()) as conn, conn:  # closing() closes; the inner `conn` commits

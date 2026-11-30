@@ -1,0 +1,174 @@
+"""Favorites without accounts (docs/decisions.md #15).
+
+Each browser gets a random device id, kept in its local storage, plus a
+two-word sync code (e.g. CrispyBasil) that brings the same favorites back
+after clearing site data or on another device. Anyone who has the code can
+see and change those favorites; that's the trade for having no login, and
+favorites aren't sensitive.
+
+Every saved recipe adds one to its shared count, which orders the Popular
+list on the landing page. All data lives in Supabase; see supabase/migrations/.
+"""
+
+import re
+import secrets
+import uuid
+from datetime import UTC, datetime
+
+from app.adapters import supabase
+from app.models import Device, FavoriteState, SharedRecipe
+
+# Food-friendly words; 120 x 124 = 14,880 codes. Codes are checked for
+# collisions, never reused, and matched without regard to capitals.
+ADJECTIVES = """
+Amber Bold Brave Breezy Bright Brisk Bubbly Buttery Calm Candied Caramel Cheery
+Chewy Chill Chunky Citrus Clever Cocoa Comfy Cozy Creamy Crispy Crunchy Curly
+Daring Dewy Dreamy Dusky Eager Easy Fancy Fizzy Fluffy Fresh Frosty Fruity
+Fuzzy Gentle Giddy Glazed Golden Grand Happy Hearty Herby Honest Honey Jolly
+Juicy Keen Kind Lemony Lively Loaded Lucky Mellow Merry Mighty Minty Misty
+Nifty Nimble Nutty Peachy Peppy Perky Plucky Plump Polite Proud Quick Quiet
+Rapid Ripe Roasted Rosy Rustic Salty Saucy Savory Simple Smoky Smooth Snappy
+Snug Sour Sparkly Spicy Sprightly Steady Sticky Stout Sugary Sunny Super Sweet
+Swift Tangy Tasty Tender Tidy Toasty Trusty Tidal Velvet Vivid Warm Wavy
+Whole Wild Witty Zany Zesty Zippy Bouncy Cheeky Dandy Frothy Glossy Hasty
+""".split()
+NOUNS = """
+Almond Apple Apricot Bagel Banana Basil Bean Berry Biscuit Bread Broccoli
+Brownie Bun Burrito Butter Cabbage Cake Carrot Cashew Celery Cheddar Cherry
+Chili Chive Cocoa Coconut Cookie Corn Cracker Crepe Cumin Cupcake Curry Date
+Donut Dumpling Fig Garlic Ginger Granola Grape Gravy Hazelnut Honey Hummus
+Kale Kiwi Leek Lemon Lentil Lime Mango Maple Melon Mint Muffin Mushroom
+Noodle Nutmeg Oat Olive Onion Orange Oregano Pancake Papaya Paprika Parsley
+Pasta Peach Peanut Pear Pecan Pepper Pickle Pie Pita Plum Popcorn Potato
+Pretzel Pudding Pumpkin Quinoa Radish Raisin Ramen Rice Risotto Saffron Sage
+Salsa Scone Sesame Shallot Sorbet Spinach Sprout Squash Strudel Sushi Taco
+Thyme Toast Tofu Tomato Truffle Tulip Turnip Vanilla Waffle Walnut Wasabi
+Yam Yogurt Zucchini Falafel Gnocchi Kimchi Mochi Nacho Pesto Samosa Tahini
+""".split()
+
+CODE_PATTERN = re.compile(r"^[A-Za-z]{4,40}$")
+
+
+class FavoritesUnavailable(Exception):
+    """The shared database isn't configured or isn't answering."""
+
+
+class NotFound(Exception):
+    pass
+
+
+def _call(method: str, table: str, **kwargs):
+    if not supabase.configured():
+        raise FavoritesUnavailable("Favorites aren't set up on this server.")
+    try:
+        return supabase.request(method, table, **kwargs)
+    except supabase.SupabaseError as e:
+        raise FavoritesUnavailable("Favorites aren't available right now. Try again soon.") from e
+
+
+def new_code() -> str:
+    return secrets.choice(ADJECTIVES) + secrets.choice(NOUNS)
+
+
+def create_device() -> Device:
+    for _ in range(20):
+        code = new_code()
+        if not _call("GET", "devices", params={"sync_code": f"ilike.{code}", "select": "id"}):
+            rows = _call("POST", "devices", json={"sync_code": code}, prefer="return=representation")
+            return Device(device_id=rows[0]["id"], sync_code=rows[0]["sync_code"])
+    raise FavoritesUnavailable("Couldn't make a sync code. Try again.")
+
+
+def restore(sync_code: str) -> Device:
+    code = sync_code.strip().replace(" ", "")
+    if not CODE_PATTERN.match(code):
+        raise NotFound("That code should be two words, like CrispyBasil.")
+    rows = _call("GET", "devices", params={"sync_code": f"ilike.{code}", "select": "id,sync_code"})
+    if not rows:
+        raise NotFound("We couldn't find that code. Check the spelling and try again.")
+    _touch(rows[0]["id"])
+    return Device(device_id=rows[0]["id"], sync_code=rows[0]["sync_code"])
+
+
+def _device_id(device_id: str) -> str:
+    try:
+        return str(uuid.UUID(device_id))
+    except ValueError as e:
+        raise NotFound("Unknown device.") from e
+
+
+def _touch(device_id: str) -> None:
+    _call(
+        "PATCH", "devices", params={"id": f"eq.{device_id}"},
+        json={"last_seen_at": datetime.now(UTC).isoformat()}, prefer="return=minimal",
+    )
+
+
+def _require_device(device_id: str) -> str:
+    device_id = _device_id(device_id)
+    if not _call("GET", "devices", params={"id": f"eq.{device_id}", "select": "id"}):
+        raise NotFound("Unknown device.")
+    _touch(device_id)
+    return device_id
+
+
+def _count(recipe_key: str) -> int:
+    rows = _call("GET", "recipes", params={"key": f"eq.{recipe_key}", "select": "favorite_count"})
+    return rows[0]["favorite_count"] if rows else 0
+
+
+def state(device_id: str, recipe_key: str) -> FavoriteState:
+    device_id = _device_id(device_id)
+    saved = _call(
+        "GET", "favorites",
+        params={"device_id": f"eq.{device_id}", "recipe_key": f"eq.{recipe_key}", "select": "recipe_key"},
+    )
+    return FavoriteState(recipe_key=recipe_key, favorited=bool(saved), favorite_count=_count(recipe_key))
+
+
+def set_favorite(device_id: str, recipe_key: str, favorited: bool) -> FavoriteState:
+    device_id = _require_device(device_id)
+    if favorited:
+        if not _call("GET", "recipes", params={"key": f"eq.{recipe_key}", "select": "key"}):
+            raise NotFound("That recipe isn't saved yet. Open it from its video link first.")
+        _call(
+            "POST", "favorites", json={"device_id": device_id, "recipe_key": recipe_key},
+            prefer="resolution=ignore-duplicates,return=minimal",
+        )
+    else:
+        _call(
+            "DELETE", "favorites",
+            params={"device_id": f"eq.{device_id}", "recipe_key": f"eq.{recipe_key}"}, prefer="return=minimal",
+        )
+    return FavoriteState(recipe_key=recipe_key, favorited=favorited, favorite_count=_count(recipe_key))
+
+
+_RECIPE_FIELDS = "key,title,creator,source_url,favorite_count"
+
+
+def list_favorites(device_id: str) -> list[SharedRecipe]:
+    device_id = _require_device(device_id)
+    rows = _call(
+        "GET", "favorites",
+        params={"device_id": f"eq.{device_id}", "select": f"created_at,recipes({_RECIPE_FIELDS})", "order": "created_at.desc"},
+    )
+    return [SharedRecipe(**r["recipes"]) for r in rows if r.get("recipes")]
+
+
+def popular(limit: int = 12) -> list[SharedRecipe]:
+    """Every recipe in the shared database, most saved first, then most
+    recently used. Unused, unsaved ones age out after 30 days."""
+    if not supabase.configured():
+        return []  # The home page just leaves the section out.
+    try:
+        rows = supabase.request(
+            "GET", "recipes",
+            params={
+                "select": _RECIPE_FIELDS,
+                "order": "favorite_count.desc,last_used_at.desc",
+                "limit": str(limit),
+            },
+        )
+    except supabase.SupabaseError:
+        return []
+    return [SharedRecipe(**r) for r in rows]

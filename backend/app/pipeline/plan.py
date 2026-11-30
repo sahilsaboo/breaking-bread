@@ -62,4 +62,5 @@ def build_plan(extraction: Extraction, zip_code: str, owned_ids: list[str]) -> M
         steps=extraction.steps,
         costs=compute_costs(ingredients, servings),
         macros_per_serving=macros_per_serving(extraction.macros_total, servings),
+        recipe_key=extraction.key,
     )

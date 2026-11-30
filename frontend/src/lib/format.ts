@@ -47,3 +47,7 @@ export function formatDuration(totalSeconds: number): string {
   const s = totalSeconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+
+export function savedCountLabel(count: number): string {
+  return count === 1 ? "1 person saved this" : `${count} people saved this`;
+}

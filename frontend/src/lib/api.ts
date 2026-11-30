@@ -12,6 +12,9 @@ export type GroceryItem = Schemas["GroceryItem"];
 export type Step = Schemas["Step"];
 export type CreateRecipeRequest = Schemas["CreateRecipeRequest"];
 export type PlanRequest = Schemas["PlanRequest"];
+export type SharedRecipe = Schemas["SharedRecipe"];
+export type Device = Schemas["Device"];
+export type FavoriteState = Schemas["FavoriteState"];
 
 // Same-origin path; next.config.ts forwards /api/* to the backend.
 const API_URL = "/api";
@@ -65,4 +68,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
+
+  // Favorites: no accounts, just a device id and its sync code (src/lib/device.ts).
+  createDevice: () => request<Device>("/devices", { method: "POST" }),
+  restoreDevice: (syncCode: string) =>
+    request<Device>("/devices/restore", { method: "POST", body: JSON.stringify({ sync_code: syncCode }) }),
+  listFavorites: (deviceId: string) =>
+    request<SharedRecipe[]>(`/devices/${encodeURIComponent(deviceId)}/favorites`),
+  favoriteState: (deviceId: string, recipeKey: string) =>
+    request<FavoriteState>(favoritePath(deviceId, recipeKey)),
+  setFavorite: (deviceId: string, recipeKey: string, favorited: boolean) =>
+    request<FavoriteState>(favoritePath(deviceId, recipeKey), { method: favorited ? "PUT" : "DELETE" }),
 };
+
+function favoritePath(deviceId: string, recipeKey: string) {
+  return `/devices/${encodeURIComponent(deviceId)}/favorites/${encodeURIComponent(recipeKey)}`;
+}
