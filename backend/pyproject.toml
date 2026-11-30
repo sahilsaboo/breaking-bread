@@ -9,6 +9,8 @@ dependencies = [
     "pydantic>=2.13",
     "anthropic>=1.13,<2",
     "python-dotenv>=1.0",
+    # HTTP client for the Supabase REST API (also what anthropic uses)
+    "httpx2>=2.13",
     # TikTok extraction needs browser impersonation (curl_cffi)
     "yt-dlp[default,curl-cffi]>=2026.8.19",
     "faster-whisper>=1.2.1",

@@ -10,9 +10,9 @@ favorites report that they aren't available.
 import os
 from typing import Any
 
-import httpx
+import httpx2
 
-TIMEOUT = httpx.Timeout(10.0)
+TIMEOUT = httpx2.Timeout(10.0)
 
 
 class SupabaseError(Exception):
@@ -46,8 +46,8 @@ def request(
     """One PostgREST call. Returns the parsed JSON body, or None when empty."""
     url = f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/{table}"
     try:
-        r = httpx.request(method, url, params=params, json=json, headers=_headers(prefer), timeout=TIMEOUT)
-    except httpx.HTTPError as e:
+        r = httpx2.request(method, url, params=params, json=json, headers=_headers(prefer), timeout=TIMEOUT)
+    except httpx2.HTTPError as e:
         raise SupabaseError(f"{method} {table}: {e}") from e
     if r.status_code >= 400:
         raise SupabaseError(f"{method} {table}: {r.status_code} {r.text[:300]}")
