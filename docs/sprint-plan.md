@@ -57,7 +57,7 @@ Owners are **Open**.
 
 ### Week 3: get ready for the demo
 - [ ] Choose the demo reels, including one whose caption has no ingredients
-- [ ] Run each demo reel through the full pipeline several times and commit the results as fixtures
+- [ ] Run each demo reel through the full pipeline several times and commit the results as fixtures (tooling done: `backend/scripts/save_demo_fixture.py`; first fixture: Tineke's Thanksgiving mac and cheese)
 - [ ] Bug fixes, beginner-friendly copy pass, and final deployment
 - [ ] Two full demo rehearsals
 - [ ] Stretch goal (map of nearby stores), only if everything above is done
