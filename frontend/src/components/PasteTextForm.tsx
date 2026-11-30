@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, pathAfterCreate } from "@/lib/api";
 
 /** Fallback input: paste the caption or ingredient list when a link won't work. */
 export function PasteTextForm({ autoFocus = false }: { autoFocus?: boolean }) {
@@ -18,7 +18,7 @@ export function PasteTextForm({ autoFocus = false }: { autoFocus?: boolean }) {
     setError(null);
     try {
       const job = await api.createRecipe({ text });
-      router.push(`/jobs/${job.job_id}`);
+      router.push(pathAfterCreate(job));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
       setSubmitting(false);

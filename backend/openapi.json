@@ -790,6 +790,12 @@
               }
             ],
             "title": "Error"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "description": "Served from a saved copy with no extraction, so there's no progress worth showing",
+            "default": false
           }
         },
         "type": "object",

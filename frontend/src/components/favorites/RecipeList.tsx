@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { api, ApiError, type SharedRecipe } from "@/lib/api";
+import { api, ApiError, pathAfterCreate, type SharedRecipe } from "@/lib/api";
 import { savedCountLabel } from "@/lib/format";
 
+import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
 // Opening a shared recipe reuses the normal flow: its video link loads
@@ -29,7 +30,7 @@ export function RecipeList({
     setError(null);
     try {
       const job = await api.createRecipe({ url: recipe.source_url });
-      router.push(`/jobs/${job.job_id}`);
+      router.push(pathAfterCreate(job));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't open that recipe. Try again.");
       setOpening(null);
@@ -57,7 +58,10 @@ export function RecipeList({
                 className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}
               >
                 {opening === r.key ? (
-                  "Opening…"
+                  <>
+                    <Spinner />
+                    Opening…
+                  </>
                 ) : r.favorite_count === 0 ? null : (
                   <>
                     <HeartIcon filled className="h-4 w-4 text-accent" />

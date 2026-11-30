@@ -10,6 +10,7 @@ import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 import { MonoIllustration } from "./Illustration";
 
 import { Notice } from "./Notice";
+import { Spinner } from "./Spinner";
 import { PasteTextForm } from "./PasteTextForm";
 
 const POLL_MS = 1500;
@@ -53,6 +54,17 @@ export function JobProgress({ jobId }: { jobId: string }) {
   }, [jobId, router]);
 
   const failed = job?.status === "failed" || error;
+
+  // A saved recipe isn't extracted again, so its stages would be fiction.
+  // Before the first answer we don't know yet, so stay generic too.
+  if (!failed && (!job || job.cached)) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16 text-center" role="status" aria-live="polite">
+        <Spinner className="size-10 text-accent" />
+        <p className="text-lg font-bold">Opening your recipe…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

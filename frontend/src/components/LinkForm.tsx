@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, pathAfterCreate } from "@/lib/api";
 
 import { PasteTextForm } from "./PasteTextForm";
 
@@ -20,7 +20,7 @@ export function LinkForm() {
     setError(null);
     try {
       const job = await api.createRecipe({ url });
-      router.push(`/jobs/${job.job_id}`);
+      router.push(pathAfterCreate(job));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
       setSubmitting(false);
