@@ -36,6 +36,8 @@ class FakeSupabase:
                 return False
             if op == "gt" and not cell > int(value):
                 return False
+            if op == "in" and str(cell) not in [v.strip('"') for v in value.strip("()").split(",")]:
+                return False
         return True
 
     def _select(self, row, select):

@@ -145,6 +145,12 @@ class SharedRecipe(BaseModel):
     thumbnail_url: str | None = Field(default=None, description="The video's cover picture, when stored")
 
 
+class SearchResult(SharedRecipe):
+    """A shared recipe that matches a vibe search, with why it fits."""
+
+    reason: str
+
+
 class Device(BaseModel):
     device_id: str
     sync_code: str = Field(description="Two words, like CrispyBasil, that restore these favorites anywhere")

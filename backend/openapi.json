@@ -151,6 +151,52 @@
         }
       }
     },
+    "/api/recipes/search": {
+      "get": {
+        "summary": "Search Recipes",
+        "description": "Shared recipes that fit a vibe (\"cozy and cheap\", \"high protein, no oven\"),\nbest first, each with a one-line reason. Empty if the shared database is off.",
+        "operationId": "search_recipes_api_recipes_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchResult"
+                  },
+                  "title": "Response Search Recipes Api Recipes Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes/shared/{key}": {
       "get": {
         "summary": "Shared Recipe",
@@ -1229,6 +1275,63 @@
           "servings"
         ],
         "title": "ScaleStepsRequest"
+      },
+      "SearchResult": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "creator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "favorite_count": {
+            "type": "integer",
+            "title": "Favorite Count"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The video's cover picture, when stored"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "source_url",
+          "favorite_count",
+          "reason"
+        ],
+        "title": "SearchResult",
+        "description": "A shared recipe that matches a vibe search, with why it fits."
       },
       "Servings": {
         "properties": {

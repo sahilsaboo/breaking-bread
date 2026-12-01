@@ -13,6 +13,7 @@ export type Step = Schemas["Step"];
 export type CreateRecipeRequest = Schemas["CreateRecipeRequest"];
 export type PlanRequest = Schemas["PlanRequest"];
 export type SharedRecipe = Schemas["SharedRecipe"];
+export type SearchResult = Schemas["SearchResult"];
 export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
 
@@ -74,6 +75,7 @@ export const api = {
       body: JSON.stringify({ servings }),
     }),
   popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
+  searchRecipes: (q: string) => request<SearchResult[]>(`/recipes/search?${new URLSearchParams({ q })}`),
   sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
 
   // Favorites: no accounts, just a device id and its sync code (src/lib/device.ts).

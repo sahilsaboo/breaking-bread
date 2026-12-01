@@ -11,7 +11,7 @@ Success = this flow works reliably end to end. Prioritize work that completes th
 
 ## Scope rules
 - Stretch goal only: nearby stores where the user can buy ingredients. Don't start it until the core flow works.
-- Out of scope: built-in recipe library (except the Popular recipes list, decision #15), fridge/pantry "what can I make" workflow, recommendations based on goals/likes/dislikes, weekly spend tracking, direct ordering or checkout, native mobile app.
+- Out of scope: built-in recipe library (except the Popular recipes list and vibe search over it, decisions #15 and #16), fridge/pantry "what can I make" workflow, recommendations based on goals/likes/dislikes, weekly spend tracking, direct ordering or checkout, native mobile app.
 - If a request drifts into an out-of-scope item, say so before doing the work.
 
 ## Product principles

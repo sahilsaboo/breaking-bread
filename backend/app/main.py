@@ -11,12 +11,12 @@ import logging  # noqa: E402
 # Show the app's own INFO lines (per-call token usage, cache hits) next to uvicorn's.
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelname)s:     %(name)s: %(message)s")
 
-from fastapi import APIRouter, FastAPI, HTTPException  # noqa: E402
+from fastapi import APIRouter, FastAPI, HTTPException, Query  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import favorites, scaling, step_upgrade  # noqa: E402
+from app import favorites, scaling, search, step_upgrade  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
@@ -29,6 +29,7 @@ from app.models import (  # noqa: E402
     Recipe,
     RestoreRequest,
     ScaleStepsRequest,
+    SearchResult,
     SharedRecipe,
     Step,
 )
@@ -93,6 +94,13 @@ def popular_recipes(limit: int = 12) -> list[SharedRecipe]:
     """Recipes anyone can open instantly, most saved first, for the landing
     page. Empty if the shared database is off."""
     return favorites.popular(max(1, min(limit, 50)))
+
+
+@router.get("/recipes/search")
+def search_recipes(q: str = Query(min_length=2, max_length=200)) -> list[SearchResult]:
+    """Shared recipes that fit a vibe ("cozy and cheap", "high protein, no oven"),
+    best first, each with a one-line reason. Empty if the shared database is off."""
+    return search.search(q)
 
 
 @router.get("/recipes/shared/{key}")
