@@ -85,6 +85,6 @@ def start_background_upgrade() -> None:
         except supabase.SupabaseError as e:
             log.warning("Step upgrade couldn't list shared recipes: %s", e)
         # Same thread, after the steps: recipe card pictures for older recipes.
-        log.info("Cover backfill finished: %d picture(s) stored", thumbnails.backfill())
+        log.info("Picture backfill finished: %d picture(s) stored", thumbnails.backfill())
 
     threading.Thread(target=run, name="step-upgrade", daemon=True).start()

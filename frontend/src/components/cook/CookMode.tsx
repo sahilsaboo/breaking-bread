@@ -135,7 +135,7 @@ export function CookMode({
   if (!plan) {
     return (
       <p className="mx-auto max-w-xl px-4 text-muted">
-        {servings ? `Adjusting the steps for ${servings} servings… (a few seconds)` : "Getting your steps ready…"}
+        {servings ? `Adjusting the steps for ${servings} servings… This can take up to 30 seconds the first time.` : "Getting your steps ready…"}
       </p>
     );
   }

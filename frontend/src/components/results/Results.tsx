@@ -90,7 +90,9 @@ export function Results({
           )}
         </p>
         <ServingsPicker
-          value={plan.servings.value}
+          // The chosen size, not plan.servings: the plan lags while it reloads, so
+          // quick taps would all count up from the same old number.
+          value={servings ?? plan.original_servings}
           original={plan.original_servings}
           estimated={plan.servings.estimated}
           onChange={changeServings}

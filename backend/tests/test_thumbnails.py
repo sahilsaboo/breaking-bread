@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import favorites, thumbnails
-from app.adapters import supabase, video
+from app.adapters import supabase
 from tests.test_favorites import FakeSupabase
 
 
@@ -33,7 +33,7 @@ def fake_db(monkeypatch):
 def test_store_cover_saves_picture_and_url(monkeypatch, fake_db):
     monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
     url = thumbnails.store_cover("tiktok:1", "https://cdn.example/cover.jpg")
-    assert fake_db.uploads == [("thumbnails", "tiktok_1.jpg", "image/jpeg")]
+    assert fake_db.uploads == [("thumbnails", "tiktok_1-cover.jpg", "image/jpeg")]
     assert fake_db.db.tables["recipes"][0]["thumbnail_url"] == url
     assert favorites.popular()[0].thumbnail_url == url
 
@@ -45,17 +45,56 @@ def test_store_cover_skips_things_that_arent_pictures(monkeypatch, fake_db):
     assert "thumbnail_url" not in fake_db.db.tables["recipes"][0]
 
 
-def test_backfill_reads_the_cover_from_the_video(monkeypatch, fake_db):
-    def is_null(r, params, original=fake_db.db._match):
-        if params.get("thumbnail_url") == "is.null":
-            return r.get("thumbnail_url") is None
-        return original(r, params)
+def pick(n):
+    return lambda **kw: thumbnails.DishPick(image=n)
 
-    monkeypatch.setattr(fake_db.db, "_match", is_null)
-    monkeypatch.setattr(video, "fetch_metadata", lambda url: video.VideoInfo(url=url, title="", description="", uploader=None, duration=10, thumbnail="https://cdn.example/c.jpg"))
+
+def test_the_picked_dish_frame_is_stored(monkeypatch, fake_db):
+    seen = {}
+
+    def ask(**kw):
+        seen.update(kw)
+        return thumbnails.DishPick(image=2)
+
+    monkeypatch.setattr(thumbnails.claude, "ask", ask)
+    url = thumbnails.store_picture("tiktok:1", [b"one", b"two", b"three"], "https://cdn.example/c.jpg", "Bowl")
+    assert seen["images"] == [b"one", b"two", b"three"]
+    assert fake_db.uploads == [("thumbnails", "tiktok_1-frame.jpg", "image/jpeg")]
+    assert url.endswith("-frame.jpg")
+
+
+def test_no_clear_dish_falls_back_to_the_cover(monkeypatch, fake_db):
+    monkeypatch.setattr(thumbnails.claude, "ask", pick(None))
+    monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
+    url = thumbnails.store_picture("tiktok:1", [b"one"], "https://cdn.example/c.jpg")
+    assert url.endswith("-cover.jpg")
+
+
+def test_which_recipes_still_need_a_picture():
+    base = "https://x.supabase.co/storage/v1/object/public/thumbnails/"
+    assert thumbnails.needs_picture(None)
+    assert thumbnails.needs_picture(base + "tiktok_1.jpg")  # cover from before frames
+    assert not thumbnails.needs_picture(base + "tiktok_1-frame.jpg")
+    assert not thumbnails.needs_picture(base + "tiktok_1-cover.webp")
+
+
+def test_backfill_replaces_old_covers_with_dish_frames(monkeypatch, fake_db):
+    fake_db.db.tables["recipes"][0]["thumbnail_url"] = "https://example.supabase.co/storage/v1/object/public/thumbnails/tiktok_1.jpg"
+    monkeypatch.setattr(thumbnails, "_frames_for", lambda url: [b"f1", b"f2"])
+    monkeypatch.setattr(thumbnails.claude, "ask", pick(1))
+    assert thumbnails.backfill() == 1
+    assert fake_db.db.tables["recipes"][0]["thumbnail_url"].endswith("tiktok_1-frame.jpg")
+    assert thumbnails.backfill() == 0  # nothing left to do on the next restart
+
+
+def test_backfill_without_a_dish_keeps_the_old_cover_under_its_new_name(monkeypatch, fake_db):
+    fake_db.db.tables["recipes"][0]["thumbnail_url"] = "https://example.supabase.co/storage/v1/object/public/thumbnails/tiktok_1.jpg"
+    monkeypatch.setattr(thumbnails, "_frames_for", lambda url: [b"f1"])
+    monkeypatch.setattr(thumbnails.claude, "ask", pick(None))
     monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
     assert thumbnails.backfill() == 1
-    assert thumbnails.backfill() == 0  # nothing left to do on the next restart
+    assert fake_db.db.tables["recipes"][0]["thumbnail_url"].endswith("-cover.jpg")
+    assert thumbnails.backfill() == 0
 
 
 def test_lists_still_work_before_the_migration(monkeypatch, fake_db):
