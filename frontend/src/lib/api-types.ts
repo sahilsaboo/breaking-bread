@@ -474,6 +474,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{device_id}/groceries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grocery List
+         * @description This browser's shopping list: My week's groceries, recipes added on their own,
+         *     and typed-in extras, with check-offs and approximate totals.
+         */
+        get: operations["grocery_list_api_devices__device_id__groceries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sync Week Groceries
+         * @description Replace the list's My week items with this week's grocery list (same body as
+         *     POST /week). Items still on it keep their check-offs.
+         */
+        put: operations["sync_week_groceries_api_devices__device_id__groceries_week_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add Recipe Groceries
+         * @description Add (or update) one recipe's grocery list, for what the user owns and the servings.
+         */
+        put: operations["add_recipe_groceries_api_devices__device_id__groceries_recipe_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Grocery Source
+         * @description Remove every item from one source: "week", "recipe:<key>", or "extra".
+         */
+        delete: operations["clear_grocery_source_api_devices__device_id__groceries_sources_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Grocery Extra */
+        post: operations["add_grocery_extra_api_devices__device_id__groceries_extras_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Grocery Item */
+        delete: operations["delete_grocery_item_api_devices__device_id__groceries_items__item_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Grocery Item
+         * @description Check an item off (or back on), or set the store you'll buy it at.
+         */
+        patch: operations["update_grocery_item_api_devices__device_id__groceries_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear Checked Groceries */
+        delete: operations["clear_checked_groceries_api_devices__device_id__groceries_checked_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -744,6 +881,48 @@ export interface components {
              */
             favorite_count: number;
         };
+        /** GroceryEntry */
+        GroceryEntry: {
+            /** Id */
+            id: string;
+            /**
+             * Source
+             * @description "week" (kept in step with My week), "recipe:<key or id>", or "extra" (typed in)
+             */
+            source: string;
+            /**
+             * Source Title
+             * @description Recipe title for recipe items; None for the week and extras
+             */
+            source_title?: string | null;
+            /** Name */
+            name: string;
+            /** @description What to buy and its price source; None for extras */
+            product?: components["schemas"]["Product"] | null;
+            /** Packages */
+            packages?: number | null;
+            /**
+             * Line Total
+             * @description Approximate; None for extras
+             */
+            line_total?: number | null;
+            /**
+             * Recipes
+             * @description Recipes in the week that use it
+             * @default []
+             */
+            recipes: string[];
+            /**
+             * Checked
+             * @default false
+             */
+            checked: boolean;
+            /**
+             * Store
+             * @description Store the user plans to buy it at (for splitting by store, issue #53)
+             */
+            store?: string | null;
+        };
         /** GroceryItem */
         GroceryItem: {
             /** Ingredient Id */
@@ -761,6 +940,45 @@ export interface components {
              * @description packages x package_price
              */
             line_total: number;
+        };
+        /** GroceryList */
+        GroceryList: {
+            /**
+             * Items
+             * @description Grouped by source (week, then recipes, then extras), in the order added
+             */
+            items: components["schemas"]["GroceryEntry"][];
+            /**
+             * Total
+             * @description Approximate cost of every priced item
+             */
+            total: number;
+            /**
+             * Remaining
+             * @description Approximate cost of priced items not checked off yet
+             */
+            remaining: number;
+            /**
+             * Approximate
+             * @default true
+             * @constant
+             */
+            approximate: true;
+        };
+        /** GroceryUpdate */
+        GroceryUpdate: {
+            /** Checked */
+            checked?: boolean | null;
+            /**
+             * Store
+             * @description Set a store; send clear_store to remove it
+             */
+            store?: string | null;
+            /**
+             * Clear Store
+             * @default false
+             */
+            clear_store: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -976,6 +1194,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewGroceryExtra */
+        NewGroceryExtra: {
+            /** Name */
+            name: string;
+        };
         /** NewStepTip */
         NewStepTip: {
             /** Recipe Key */
@@ -1049,6 +1272,18 @@ export interface components {
             servings: components["schemas"]["Servings"];
             /** Ingredients */
             ingredients: components["schemas"]["Ingredient"][];
+        };
+        /** RecipeGroceriesRequest */
+        RecipeGroceriesRequest: {
+            /** Recipe Id */
+            recipe_id: string;
+            /**
+             * Owned Ingredient Ids
+             * @default []
+             */
+            owned_ingredient_ids: string[];
+            /** Servings */
+            servings?: number | null;
         };
         /** RestoreRequest */
         RestoreRequest: {
@@ -2162,6 +2397,274 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grocery_list_api_devices__device_id__groceries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_week_groceries_api_devices__device_id__groceries_week_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_recipe_groceries_api_devices__device_id__groceries_recipe_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeGroceriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_grocery_source_api_devices__device_id__groceries_sources_delete: {
+        parameters: {
+            query: {
+                source: string;
+            };
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_grocery_extra_api_devices__device_id__groceries_extras_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGroceryExtra"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_grocery_item_api_devices__device_id__groceries_items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_grocery_item_api_devices__device_id__groceries_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroceryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_checked_groceries_api_devices__device_id__groceries_checked_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
             };
             /** @description Validation Error */
             422: {

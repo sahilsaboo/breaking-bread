@@ -27,6 +27,8 @@ export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
 export type Leftovers = Schemas["Leftovers"];
 export type CookEntry = Schemas["CookEntry"];
+export type GroceryList = Schemas["GroceryList"];
+export type GroceryEntry = Schemas["GroceryEntry"];
 export type DietTag = NonNullable<SharedRecipe["diet_tags"]>[number];
 /** Diet tags plus "quick" (about 30 minutes or less), for the recipe filters. */
 export type RecipeFilter = DietTag | "quick";
@@ -155,6 +157,28 @@ export const api = {
   deleteCook: (deviceId: string, cookId: string) =>
     request<void>(`/devices/${encodeURIComponent(deviceId)}/cooks/${encodeURIComponent(cookId)}`, { method: "DELETE" }),
 
+  // Groceries (docs/decisions.md #25), under the same device id as favorites.
+  groceries: (deviceId: string) => request<GroceryList>(groceryPath(deviceId)),
+  syncWeekGroceries: (deviceId: string, body: WeekRequest) =>
+    request<GroceryList>(groceryPath(deviceId, "/week"), { method: "PUT", body: JSON.stringify(body) }),
+  addRecipeGroceries: (
+    deviceId: string,
+    body: { recipe_id: string; owned_ingredient_ids: string[]; servings?: number | null },
+  ) => request<GroceryList>(groceryPath(deviceId, "/recipe"), { method: "PUT", body: JSON.stringify(body) }),
+  clearGrocerySource: (deviceId: string, source: string) =>
+    request<GroceryList>(groceryPath(deviceId, `/sources?${new URLSearchParams({ source })}`), { method: "DELETE" }),
+  addGroceryExtra: (deviceId: string, name: string) =>
+    request<GroceryList>(groceryPath(deviceId, "/extras"), { method: "POST", body: JSON.stringify({ name }) }),
+  checkGrocery: (deviceId: string, itemId: string, checked: boolean) =>
+    request<GroceryList>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}`), {
+      method: "PATCH",
+      body: JSON.stringify({ checked }),
+    }),
+  deleteGrocery: (deviceId: string, itemId: string) =>
+    request<GroceryList>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}`), { method: "DELETE" }),
+  clearCheckedGroceries: (deviceId: string) =>
+    request<GroceryList>(groceryPath(deviceId, "/checked"), { method: "DELETE" }),
+
   // Favorites: no accounts, just a device id and its sync code (src/lib/device.ts).
   createDevice: () => request<Device>("/devices", { method: "POST" }),
   restoreDevice: (syncCode: string) =>
@@ -171,6 +195,10 @@ export const api = {
 // comes back finished, so it skips the progress screen.
 export function pathAfterCreate(job: Job): string {
   return job.status === "done" && job.recipe_id ? `/recipes/${job.recipe_id}` : `/jobs/${job.job_id}`;
+}
+
+function groceryPath(deviceId: string, rest = "") {
+  return `/devices/${encodeURIComponent(deviceId)}/groceries${rest}`;
 }
 
 function favoritePath(deviceId: string, recipeKey: string) {
