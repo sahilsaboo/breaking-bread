@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import { api, ApiError, type Ingredient, type MealPlan, type Step } from "@/lib/api";
+import { api, ApiError, type Ingredient, type MealPlan, type Step, type StepTip } from "@/lib/api";
+import { savedDevice } from "@/lib/device";
 import { formatDuration } from "@/lib/format";
 import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustrations";
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
@@ -12,6 +13,7 @@ import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 import { RecipeComments } from "../comments/RecipeComments";
 import { StarRating } from "../ratings/StarRating";
 import { CookAlongStrip, StartCookAlong } from "./CookAlong";
+import { StepTips } from "./StepTips";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
 import { Illustration, MonoIllustration } from "../Illustration";
@@ -54,6 +56,18 @@ export function CookMode({
   const [index, setIndex] = useState(Math.max(0, initialStep - 1));
   const timers = useStepTimers();
   const ownedKey = owned.join(",");
+
+  // Tips other cooks left on each step (docs/decisions.md #22), loaded once per plan.
+  const [stepTips, setStepTips] = useState<StepTip[] | null>(null);
+  const tipsKey = plan?.recipe_key ? `${plan.recipe_key}|${plan.steps_version ?? 1}` : null;
+  useEffect(() => {
+    if (!tipsKey) return;
+    const [key, version] = tipsKey.split("|");
+    api
+      .listStepTips(key, Number(version), savedDevice()?.device_id)
+      .then(setStepTips)
+      .catch(() => setStepTips([])); // tips are extra; cook mode works without them
+  }, [tipsKey]);
 
   // Cook-along room code (docs/decisions.md #20), kept in the URL like the step.
   const [roomCode, setRoomCode] = useState<string | null>(room ? room.toUpperCase() : null);
@@ -253,6 +267,18 @@ export function CookMode({
               onStartTimer={() => timers.start(step.order, step.timer_seconds ?? 0)}
               onPauseTimer={() => timers.pause(step.order)}
               onResetTimer={() => timers.reset(step.order)}
+              tips={
+                plan.recipe_key ? (
+                  <StepTips
+                    recipeKey={plan.recipe_key}
+                    stepsVersion={plan.steps_version ?? 1}
+                    step={step.order}
+                    tips={(stepTips ?? []).filter((t) => t.step === step.order)}
+                    onAdded={(t) => setStepTips((list) => [t, ...(list ?? [])])}
+                    onDeleted={(id) => setStepTips((list) => (list ?? []).filter((t) => t.id !== id))}
+                  />
+                ) : null
+              }
             />
           )}
 
@@ -287,7 +313,9 @@ function StepCard({
   onStartTimer,
   onPauseTimer,
   onResetTimer,
+  tips,
 }: {
+  tips?: React.ReactNode;
   step: Step;
   index: number;
   total: number;
@@ -341,6 +369,7 @@ function StepCard({
           {step.equipment_swap}
         </Callout>
       )}
+      {tips}
     </article>
   );
 }

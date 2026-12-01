@@ -83,6 +83,7 @@ def build_plan(
         # Scaling changes the total and the count together, so per serving stays the same.
         macros_per_serving=macros_per_serving(extraction.macros_total, original),
         original_servings=original,
+        steps_version=extraction.steps_version,
         steps_servings=original,
         recipe_key=extraction.key,
     )

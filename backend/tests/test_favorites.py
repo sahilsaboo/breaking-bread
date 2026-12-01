@@ -21,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": []}
         self.calls = 0
         self.down = False
 
@@ -74,7 +74,7 @@ class FakeSupabase:
             return [self._select(r, params.get("select")) for r in found]
         if method == "POST":
             pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
-                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key")}[table]
+                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",)}[table]
             new = dict(json)
             now = datetime.now(UTC)
             if table == "cookalongs":
@@ -88,6 +88,9 @@ class FakeSupabase:
                 for col, value in (("step", 1), ("done", False), ("reaction", None), ("reaction_at", None),
                                    ("joined_at", f"{now.isoformat()}{len(rows):04d}"), ("last_seen_at", now.isoformat())):
                     new.setdefault(col, value)
+            if table == "step_tips":
+                new.setdefault("id", f"30000000-0000-4000-8000-{len(rows):012d}")
+                new.setdefault("created_at", f"{now.isoformat()}{len(rows):04d}")
             if table == "comments":
                 new.setdefault("id", f"10000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("created_at", datetime.now(UTC).isoformat())

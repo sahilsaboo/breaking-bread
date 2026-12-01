@@ -277,6 +277,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/shared/{key}/step-tips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Step Tips
+         * @description Tips for this version of the recipe's steps, newest first; cook mode groups them by step.
+         *     Pass `device_id` to mark the caller's own as `mine`.
+         */
+        get: operations["list_step_tips_api_recipes_shared__key__step_tips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/step-tips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Step Tip
+         * @description Screened before it's stored (app/moderation.py); 422 with a plain reason if it can't be posted.
+         */
+        post: operations["add_step_tip_api_devices__device_id__step_tips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/step-tips/{tip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Step Tip */
+        delete: operations["delete_step_tip_api_devices__device_id__step_tips__tip_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cookalongs": {
         parameters: {
             query?: never;
@@ -765,6 +823,12 @@ export interface components {
              */
             original_servings: number;
             /**
+             * Steps Version
+             * @description Which version of the steps these are; step tips are tied to it
+             * @default 1
+             */
+            steps_version: number;
+            /**
              * Steps Servings
              * @description How many servings the step text's amounts are for; differs from servings.value until cook mode fetches scaled steps (POST /recipes/{id}/steps)
              */
@@ -802,6 +866,22 @@ export interface components {
             servings?: number | null;
             /** Name */
             name: string;
+        };
+        /** NewStepTip */
+        NewStepTip: {
+            /** Recipe Key */
+            recipe_key: string;
+            /**
+             * Steps Version
+             * @description The plan's steps_version, so the tip stays on the right step
+             */
+            steps_version: number;
+            /** Step */
+            step: number;
+            /** Name */
+            name?: string | null;
+            /** Body */
+            body: string;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -952,6 +1032,28 @@ export interface components {
             video_start_seconds?: number | null;
             /** Video End Seconds */
             video_end_seconds?: number | null;
+        };
+        /** StepTip */
+        StepTip: {
+            /** Id */
+            id: string;
+            /**
+             * Step
+             * @description 1-based step this tip is for
+             */
+            step: number;
+            /** Name */
+            name?: string | null;
+            /** Body */
+            body: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Mine
+             * @description Posted from the device that asked, so it can delete it
+             * @default false
+             */
+            mine: boolean;
         };
         /** Term */
         Term: {
@@ -1489,6 +1591,105 @@ export interface operations {
             path: {
                 device_id: string;
                 comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_step_tips_api_recipes_shared__key__step_tips_get: {
+        parameters: {
+            query: {
+                steps_version: number;
+                device_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepTip"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_step_tip_api_devices__device_id__step_tips_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStepTip"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepTip"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_step_tip_api_devices__device_id__step_tips__tip_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                tip_id: string;
             };
             cookie?: never;
         };

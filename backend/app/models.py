@@ -121,6 +121,7 @@ class MealPlan(BaseModel):
     costs: Costs
     macros_per_serving: Macros
     original_servings: int = Field(description="How many servings the video makes, before any scaling")
+    steps_version: int = Field(default=1, description="Which version of the steps these are; step tips are tied to it")
     steps_servings: int = Field(
         description="How many servings the step text's amounts are for; differs from servings.value until "
         "cook mode fetches scaled steps (POST /recipes/{id}/steps)"
@@ -367,3 +368,23 @@ class DishOfTheWeek(BaseModel):
     average: float = Field(description="Average stars from ratings given this week, 1 decimal")
     ratings: int = Field(description="How many ratings it got this week")
     week_start: str = Field(description="Monday 00:00 US Eastern, ISO 8601")
+
+
+# --- Step-by-step tips (docs/decisions.md #22) -----------------------------------
+
+
+class StepTip(BaseModel):
+    id: str
+    step: int = Field(description="1-based step this tip is for")
+    name: str | None = None
+    body: str
+    created_at: str
+    mine: bool = Field(default=False, description="Posted from the device that asked, so it can delete it")
+
+
+class NewStepTip(BaseModel):
+    recipe_key: str
+    steps_version: int = Field(ge=1, description="The plan's steps_version, so the tip stays on the right step")
+    step: int = Field(ge=1, le=200)
+    name: str | None = Field(default=None, max_length=30)
+    body: str = Field(min_length=1, max_length=200)

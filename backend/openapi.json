@@ -596,6 +596,166 @@
         }
       }
     },
+    "/api/recipes/shared/{key}/step-tips": {
+      "get": {
+        "summary": "List Step Tips",
+        "description": "Tips for this version of the recipe's steps, newest first; cook mode groups them by step.\nPass `device_id` to mark the caller's own as `mine`.",
+        "operationId": "list_step_tips_api_recipes_shared__key__step_tips_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "steps_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Steps Version"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StepTip"
+                  },
+                  "title": "Response List Step Tips Api Recipes Shared  Key  Step Tips Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/step-tips": {
+      "post": {
+        "summary": "Add Step Tip",
+        "description": "Screened before it's stored (app/moderation.py); 422 with a plain reason if it can't be posted.",
+        "operationId": "add_step_tip_api_devices__device_id__step_tips_post",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStepTip"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepTip"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/step-tips/{tip_id}": {
+      "delete": {
+        "summary": "Delete Step Tip",
+        "operationId": "delete_step_tip_api_devices__device_id__step_tips__tip_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "tip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tip Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cookalongs": {
       "post": {
         "summary": "Start Cookalong",
@@ -1902,6 +2062,12 @@
             "title": "Original Servings",
             "description": "How many servings the video makes, before any scaling"
           },
+          "steps_version": {
+            "type": "integer",
+            "title": "Steps Version",
+            "description": "Which version of the steps these are; step tips are tied to it",
+            "default": 1
+          },
           "steps_servings": {
             "type": "integer",
             "title": "Steps Servings",
@@ -2028,6 +2194,52 @@
           "name"
         ],
         "title": "NewCookAlong"
+      },
+      "NewStepTip": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "steps_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Steps Version",
+            "description": "The plan's steps_version, so the tip stays on the right step"
+          },
+          "step": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key",
+          "steps_version",
+          "step",
+          "body"
+        ],
+        "title": "NewStepTip"
       },
       "PlanRequest": {
         "properties": {
@@ -2442,6 +2654,52 @@
           "instruction"
         ],
         "title": "Step"
+      },
+      "StepTip": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step",
+            "description": "1-based step this tip is for"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "description": "Posted from the device that asked, so it can delete it",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "step",
+          "body",
+          "created_at"
+        ],
+        "title": "StepTip"
       },
       "Term": {
         "properties": {

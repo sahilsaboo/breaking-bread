@@ -16,6 +16,7 @@ export type SharedRecipe = Schemas["SharedRecipe"];
 export type SearchResult = Schemas["SearchResult"];
 export type WeekPlan = Schemas["WeekPlan"];
 export type Comment = Schemas["Comment"];
+export type StepTip = Schemas["StepTip"];
 export type DishOfTheWeek = Schemas["DishOfTheWeek"];
 export type MyRating = Schemas["MyRating"];
 export type CookAlong = Schemas["CookAlong"];
@@ -106,6 +107,21 @@ export const api = {
     request<MyRating>(`/devices/${encodeURIComponent(deviceId)}/ratings/${encodeURIComponent(recipeKey)}`, {
       method: "PUT",
       body: JSON.stringify({ stars }),
+    }),
+  listStepTips: (recipeKey: string, stepsVersion: number, deviceId?: string) =>
+    request<StepTip[]>(
+      `/recipes/shared/${encodeURIComponent(recipeKey)}/step-tips?${new URLSearchParams({
+        steps_version: String(stepsVersion),
+        ...(deviceId ? { device_id: deviceId } : {}),
+      })}`,
+    ),
+  addStepTip: (
+    deviceId: string,
+    body: { recipe_key: string; steps_version: number; step: number; body: string; name?: string | null },
+  ) => request<StepTip>(`/devices/${encodeURIComponent(deviceId)}/step-tips`, { method: "POST", body: JSON.stringify(body) }),
+  deleteStepTip: (deviceId: string, tipId: string) =>
+    request<void>(`/devices/${encodeURIComponent(deviceId)}/step-tips/${encodeURIComponent(tipId)}`, {
+      method: "DELETE",
     }),
   listComments: (recipeKey: string, deviceId?: string) =>
     request<Comment[]>(
