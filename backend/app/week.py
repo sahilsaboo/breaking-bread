@@ -32,7 +32,9 @@ def ingredient_id(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "item"
 
 
-def build_week(body: WeekRequest) -> WeekPlan:
+def build_week(body: WeekRequest, *, ignore_unknown_owned: bool = False) -> WeekPlan:
+    """`ignore_unknown_owned` drops owned ids that aren't in these recipes instead of
+    failing (grocery sync from a browser whose pantry checks are older than its week)."""
     owned = set(body.owned)
     recipes: list[WeekRecipe] = []
     missing: list[str] = []
@@ -85,7 +87,9 @@ def build_week(body: WeekRequest) -> WeekPlan:
         raise WeekError("We couldn't find any of these recipes. They may have been removed.")
 
     unknown = owned - set(merged)
-    if unknown:
+    if unknown and ignore_unknown_owned:
+        owned -= unknown
+    elif unknown:
         raise WeekError(f"Unknown ingredient ids: {sorted(unknown)}")
 
     ingredients = [i.model_copy(update={"owned": i.id in owned}) for i in merged.values()]

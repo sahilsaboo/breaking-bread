@@ -21,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": [], "cooks": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": [], "cooks": [], "grocery_items": []}
         self.calls = 0
         self.down = False
 
@@ -31,6 +31,8 @@ class FakeSupabase:
                 continue
             op, _, value = cond.partition(".")
             cell = row.get(col)
+            if isinstance(cell, bool):
+                cell = str(cell).lower()  # PostgREST spells booleans true/false
             if op == "eq" and str(cell) != value:
                 return False
             if op == "ilike" and str(cell).lower() != value.lower():
@@ -83,9 +85,13 @@ class FakeSupabase:
             if limit := params.get("limit"):
                 found = found[: int(limit)]
             return [self._select(r, params.get("select")) for r in found]
+        if method == "POST" and isinstance(json, list):  # bulk insert
+            for row in json:
+                self.request("POST", table, params=params, json=row, prefer=prefer)
+            return None
         if method == "POST":
             pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
-                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",), "cooks": ("id",)}[table]
+                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",), "cooks": ("id",), "grocery_items": ("id",)}[table]
             new = dict(json)
             now = datetime.now(UTC)
             if table == "cookalongs":
@@ -102,6 +108,10 @@ class FakeSupabase:
             if table == "step_tips":
                 new.setdefault("id", f"30000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("created_at", f"{now.isoformat()}{len(rows):04d}")
+            if table == "grocery_items":
+                # self.calls only grows, so ids stay unique and created_at keeps insert order after deletes.
+                new.setdefault("id", f"50000000-0000-4000-8000-{self.calls:012d}")
+                new.setdefault("created_at", f"2026-01-01T00:00:00+00:00{self.calls:06d}")
             if table == "cooks":
                 new.setdefault("id", f"40000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("cooked_at", f"{now.isoformat()}{len(rows):04d}")

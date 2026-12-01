@@ -12,9 +12,12 @@ import { ingredientIllustration, tintFor } from "@/lib/illustrations";
 import {
   addToWeek,
   MAX_WEEK_RECIPES,
+  pruneWeekOwned,
   removeFromWeek,
+  setWeekOwned,
   setWeekServingsForAll,
   useWeek,
+  useWeekOwned,
   useWeekServings,
   type WeekItem,
 } from "@/lib/week";
@@ -38,7 +41,10 @@ export function WeekPlanner() {
   const device = useDevice();
   const [favorites, setFavorites] = useState<SharedRecipe[] | null>(null);
   const [popular, setPopular] = useState<SharedRecipe[] | null>(null);
-  const [owned, setOwned] = useState<Set<string>>(new Set());
+  // The pantry check, kept with the week so Groceries can rebuild the same list.
+  const ownedList = useWeekOwned();
+  const owned = useMemo(() => new Set(ownedList ?? []), [ownedList]);
+  const setOwned = (next: (prev: Set<string>) => Set<string>) => setWeekOwned([...next(owned)]);
   // The last answer, and which request it answers (busy = an answer is pending).
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
@@ -79,8 +85,7 @@ export function WeekPlanner() {
         setAnswered(request);
         setError(null);
         // Drop checks for ingredients no longer in the week.
-        const ids = new Set(p.ingredients.map((i) => i.id));
-        setOwned((prev) => ([...prev].every((id) => ids.has(id)) ? prev : new Set([...prev].filter((id) => ids.has(id)))));
+        pruneWeekOwned(new Set(p.ingredients.map((i) => i.id)));
       })
       .catch((err) => {
         if (!cancelled) setError({ request, message: err instanceof ApiError ? err.message : "Couldn't build your week." });
@@ -261,6 +266,14 @@ export function WeekPlanner() {
             <h2 id="week-grocery" className="text-xl font-extrabold tracking-tight">
               4. Your grocery list
             </h2>
+            <p className="text-sm text-muted">
+              It&apos;s also on your{" "}
+              <Link href="/groceries" className="font-semibold text-accent-ink underline underline-offset-4">
+                Groceries list
+              </Link>
+              , where you can check things off in the store and add anything else you need. It updates when you change
+              your week.
+            </p>
             {plan.grocery_list.length === 0 ? (
               <p className="card text-muted">You already have everything. Nice!</p>
             ) : (

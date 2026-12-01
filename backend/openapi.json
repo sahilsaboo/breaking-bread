@@ -1240,6 +1240,390 @@
         }
       }
     },
+    "/api/devices/{device_id}/groceries": {
+      "get": {
+        "summary": "Grocery List",
+        "description": "This browser's shopping list: My week's groceries, recipes added on their own,\nand typed-in extras, with check-offs and approximate totals.",
+        "operationId": "grocery_list_api_devices__device_id__groceries_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/week": {
+      "put": {
+        "summary": "Sync Week Groceries",
+        "description": "Replace the list's My week items with this week's grocery list (same body as\nPOST /week). Items still on it keep their check-offs.",
+        "operationId": "sync_week_groceries_api_devices__device_id__groceries_week_put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeekRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/recipe": {
+      "put": {
+        "summary": "Add Recipe Groceries",
+        "description": "Add (or update) one recipe's grocery list, for what the user owns and the servings.",
+        "operationId": "add_recipe_groceries_api_devices__device_id__groceries_recipe_put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeGroceriesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/sources": {
+      "delete": {
+        "summary": "Clear Grocery Source",
+        "description": "Remove every item from one source: \"week\", \"recipe:<key>\", or \"extra\".",
+        "operationId": "clear_grocery_source_api_devices__device_id__groceries_sources_delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/extras": {
+      "post": {
+        "summary": "Add Grocery Extra",
+        "operationId": "add_grocery_extra_api_devices__device_id__groceries_extras_post",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGroceryExtra"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/items/{item_id}": {
+      "patch": {
+        "summary": "Update Grocery Item",
+        "description": "Check an item off (or back on), or set the store you'll buy it at.",
+        "operationId": "update_grocery_item_api_devices__device_id__groceries_items__item_id__patch",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroceryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Grocery Item",
+        "operationId": "delete_grocery_item_api_devices__device_id__groceries_items__item_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/checked": {
+      "delete": {
+        "summary": "Clear Checked Groceries",
+        "operationId": "clear_checked_groceries_api_devices__device_id__groceries_checked_delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -1906,6 +2290,102 @@
         ],
         "title": "FavoriteState"
       },
+      "GroceryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "\"week\" (kept in step with My week), \"recipe:<key or id>\", or \"extra\" (typed in)"
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Title",
+            "description": "Recipe title for recipe items; None for the week and extras"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Product"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What to buy and its price source; None for extras"
+          },
+          "packages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packages"
+          },
+          "line_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Total",
+            "description": "Approximate; None for extras"
+          },
+          "recipes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Recipes in the week that use it",
+            "default": []
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "default": false
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store",
+            "description": "Store the user plans to buy it at (for splitting by store, issue #53)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "name"
+        ],
+        "title": "GroceryEntry"
+      },
       "GroceryItem": {
         "properties": {
           "ingredient_id": {
@@ -1940,6 +2420,76 @@
           "line_total"
         ],
         "title": "GroceryItem"
+      },
+      "GroceryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GroceryEntry"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Grouped by source (week, then recipes, then extras), in the order added"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "Approximate cost of every priced item"
+          },
+          "remaining": {
+            "type": "number",
+            "title": "Remaining",
+            "description": "Approximate cost of priced items not checked off yet"
+          },
+          "approximate": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approximate",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "remaining"
+        ],
+        "title": "GroceryList"
+      },
+      "GroceryUpdate": {
+        "properties": {
+          "checked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store",
+            "description": "Set a store; send clear_store to remove it"
+          },
+          "clear_store": {
+            "type": "boolean",
+            "title": "Clear Store",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "GroceryUpdate"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2520,6 +3070,21 @@
         ],
         "title": "NewCookAlong"
       },
+      "NewGroceryExtra": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewGroceryExtra"
+      },
       "NewStepTip": {
         "properties": {
           "recipe_key": {
@@ -2719,6 +3284,40 @@
         ],
         "title": "Recipe",
         "description": "Output of extraction: what the reel says to cook."
+      },
+      "RecipeGroceriesRequest": {
+        "properties": {
+          "recipe_id": {
+            "type": "string",
+            "title": "Recipe Id"
+          },
+          "owned_ingredient_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Owned Ingredient Ids",
+            "default": []
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_id"
+        ],
+        "title": "RecipeGroceriesRequest"
       },
       "RestoreRequest": {
         "properties": {

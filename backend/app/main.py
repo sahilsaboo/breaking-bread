@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, cookalong, favorites, history, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, groceries, history, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
@@ -29,11 +29,14 @@ from app.models import (  # noqa: E402
     DishOfTheWeek,
     Device,
     FavoriteState,
+    GroceryList,
+    GroceryUpdate,
     Job,
     JoinCookAlong,
     MealPlan,
     MyRating,
     NewCook,
+    NewGroceryExtra,
     NewCookAlong,
     NewComment,
     NewStepTip,
@@ -41,6 +44,7 @@ from app.models import (  # noqa: E402
     RatingRequest,
     Recipe,
     RecipeFilter,
+    RecipeGroceriesRequest,
     RestoreRequest,
     ScaleStepsRequest,
     SearchResult,
@@ -193,7 +197,7 @@ def plan_week(body: WeekRequest) -> WeekPlan:
 def _favorites_call(fn, *args):
     try:
         return fn(*args)
-    except (comments.Rejected, cookalong.Rejected, step_tips.Rejected) as e:
+    except (comments.Rejected, cookalong.Rejected, groceries.Rejected, step_tips.Rejected) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except favorites.NotFound as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -305,6 +309,62 @@ def list_cooks(device_id: str) -> list[CookEntry]:
 @router.delete("/devices/{device_id}/cooks/{cook_id}", status_code=204)
 def delete_cook(device_id: str, cook_id: str) -> None:
     _favorites_call(history.delete, device_id, cook_id)
+
+
+# --- Groceries (docs/decisions.md #25) -------------------------------------------
+
+
+@router.get("/devices/{device_id}/groceries")
+def grocery_list(device_id: str) -> GroceryList:
+    """This browser's shopping list: My week's groceries, recipes added on their own,
+    and typed-in extras, with check-offs and approximate totals."""
+    return _favorites_call(groceries.get_list, device_id)
+
+
+@router.put("/devices/{device_id}/groceries/week")
+def sync_week_groceries(device_id: str, body: WeekRequest) -> GroceryList:
+    """Replace the list's My week items with this week's grocery list (same body as
+    POST /week). Items still on it keep their check-offs."""
+    return _favorites_call(groceries.sync_week, device_id, body)
+
+
+@router.put("/devices/{device_id}/groceries/recipe")
+def add_recipe_groceries(device_id: str, body: RecipeGroceriesRequest) -> GroceryList:
+    """Add (or update) one recipe's grocery list, for what the user owns and the servings."""
+    extraction = store.get_extraction(body.recipe_id)
+    if extraction is None:
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    try:
+        return _favorites_call(groceries.add_recipe, device_id, body, extraction)
+    except UnknownIngredientError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.delete("/devices/{device_id}/groceries/sources")
+def clear_grocery_source(device_id: str, source: str = Query(min_length=1, max_length=200)) -> GroceryList:
+    """Remove every item from one source: "week", "recipe:<key>", or "extra"."""
+    return _favorites_call(groceries.clear_source, device_id, source)
+
+
+@router.post("/devices/{device_id}/groceries/extras", status_code=201)
+def add_grocery_extra(device_id: str, body: NewGroceryExtra) -> GroceryList:
+    return _favorites_call(groceries.add_extra, device_id, body.name)
+
+
+@router.patch("/devices/{device_id}/groceries/items/{item_id}")
+def update_grocery_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryList:
+    """Check an item off (or back on), or set the store you'll buy it at."""
+    return _favorites_call(groceries.update_item, device_id, item_id, body)
+
+
+@router.delete("/devices/{device_id}/groceries/items/{item_id}")
+def delete_grocery_item(device_id: str, item_id: str) -> GroceryList:
+    return _favorites_call(groceries.delete_item, device_id, item_id)
+
+
+@router.delete("/devices/{device_id}/groceries/checked")
+def clear_checked_groceries(device_id: str) -> GroceryList:
+    return _favorites_call(groceries.clear_checked, device_id)
 
 
 @router.post("/devices", status_code=201)

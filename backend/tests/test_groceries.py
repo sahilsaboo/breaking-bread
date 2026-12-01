@@ -1,0 +1,97 @@
+"""Groceries (docs/decisions.md #25), against the fake Supabase."""
+
+from fastapi.testclient import TestClient
+
+from app.jobs import Store, store as app_store
+from app.main import app
+from tests.test_favorites import KEY, URL, db, run  # noqa: F401  (db is a fixture)
+from tests.test_pipeline import fakes, wait  # noqa: F401  (fakes is a fixture)
+
+OTHER = "tiktok:456"
+OTHER_URL = "https://www.tiktok.com/@cook/video/456"
+
+
+def setup(client):
+    run(Store())
+    run(Store(), url=OTHER_URL)
+    return client.post("/api/devices").json()["device_id"]
+
+
+def week(client, me, keys, owned=()):
+    return client.put(
+        f"/api/devices/{me}/groceries/week",
+        json={"recipes": [{"key": k} for k in keys], "owned": list(owned)},
+    )
+
+
+def by_name(groceries):
+    return {i["name"]: i for i in groceries["items"]}
+
+
+def test_week_sync_keeps_check_offs(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    assert client.get(f"/api/devices/{me}/groceries").json()["items"] == []
+
+    first = week(client, me, [KEY, OTHER]).json()
+    rice = by_name(first)["rice"]
+    # Both fake videos are the same recipe, so rice is bought once for it.
+    assert rice["source"] == "week" and rice["recipes"] == ["Garlic Butter Rice"]
+    assert rice["product"]["price_type"] == "estimate" and rice["store"] is None
+    assert first["remaining"] == first["total"] > 0
+
+    checked = client.patch(f"/api/devices/{me}/groceries/items/{rice['id']}", json={"checked": True}).json()
+    assert checked["remaining"] == round(first["total"] - rice["line_total"], 2)
+
+    # Changing the week rebuilds it; rice is still on it, so it stays checked.
+    again = week(client, me, [KEY], owned=["garlic", "not-in-the-week"]).json()
+    assert by_name(again)["rice"]["checked"] is True
+    assert "garlic" not in by_name(again)  # owned: not on the list
+
+    assert client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"}).json()["items"] == []
+
+
+def test_recipe_extras_and_order(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    job = app_store.create_job(url=URL, text=None)
+    recipe_id = wait(app_store, job.job_id).recipe_id
+
+    client.post(f"/api/devices/{me}/groceries/extras", json={"name": "  paper   towels "})
+    added = client.put(
+        f"/api/devices/{me}/groceries/recipe", json={"recipe_id": recipe_id, "owned_ingredient_ids": ["butter"], "servings": 8}
+    ).json()
+    week(client, me, [OTHER])
+    items = client.get(f"/api/devices/{me}/groceries").json()["items"]
+    # Week first, then recipes, then extras, whatever order they were added in.
+    assert [i["source"] for i in items] == ["week"] * 3 + [f"recipe:{KEY}"] * 2 + ["extra"]
+    assert items[3]["source_title"] == "Garlic Butter Rice"
+    assert "butter" not in {i["name"] for i in added["items"]}
+    extra = items[-1]
+    assert extra["name"] == "paper towels" and extra["line_total"] is None and extra["product"] is None
+
+    # A store for splitting by store later (issue #53), then cleared.
+    stored = client.patch(f"/api/devices/{me}/groceries/items/{extra['id']}", json={"store": "Target"}).json()
+    assert stored["items"][-1]["store"] == "Target"
+    cleared = client.patch(f"/api/devices/{me}/groceries/items/{extra['id']}", json={"clear_store": True}).json()
+    assert cleared["items"][-1]["store"] is None
+
+    client.patch(f"/api/devices/{me}/groceries/items/{extra['id']}", json={"checked": True})
+    after = client.delete(f"/api/devices/{me}/groceries/checked").json()
+    assert "paper towels" not in by_name(after)
+    gone = client.delete(f"/api/devices/{me}/groceries/items/{items[0]['id']}").json()
+    assert len(gone["items"]) == 4
+
+
+def test_rejections(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    assert client.post(f"/api/devices/{me}/groceries/extras", json={"name": "   "}).status_code == 422
+    assert client.post(f"/api/devices/{me}/groceries/extras", json={"name": ""}).status_code == 422
+    assert week(client, me, ["tiktok:000"]).status_code == 404
+    assert client.put(f"/api/devices/{me}/groceries/recipe", json={"recipe_id": "rcp_nope"}).status_code == 404
+    other = client.post("/api/devices").json()["device_id"]
+    item = week(client, me, [KEY]).json()["items"][0]
+    # Another browser can't change this list.
+    assert client.patch(f"/api/devices/{other}/groceries/items/{item['id']}", json={"checked": True}).status_code == 404
+    assert client.patch(f"/api/devices/{me}/groceries/items/not-a-uuid", json={"checked": True}).status_code == 404

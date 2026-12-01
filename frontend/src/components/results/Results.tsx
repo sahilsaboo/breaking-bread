@@ -10,6 +10,7 @@ import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
 import { RecipeComments } from "../comments/RecipeComments";
 import { AddToWeekButton } from "../week/AddToWeekButton";
+import { AddToGroceriesButton } from "../groceries/AddToGroceriesButton";
 import { Notice } from "../Notice";
 import { PlanFacts } from "../RecipeFacts";
 import { CostSummary } from "./CostSummary";
@@ -127,6 +128,14 @@ export function Results({
             )}
           </div>
         )}
+        {/* Works for pasted text too: the list doesn't need a shared recipe. */}
+        <div className="mt-3">
+          <AddToGroceriesButton
+            recipeId={recipeId}
+            owned={ownedKey ? ownedKey.split(",") : []}
+            servings={servings ?? null}
+          />
+        </div>
       </header>
 
       <div className="flex flex-col gap-10 lg:sticky lg:top-4 lg:grid lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-12">
