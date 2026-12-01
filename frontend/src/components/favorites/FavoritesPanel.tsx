@@ -13,15 +13,15 @@ import { Notice } from "../Notice";
 import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
-// The home page's favorites: a row of recipe cards under the start button,
-// with this browser's sync code on one line. Hidden when nothing is saved;
-// then only a small "Have a sync code?" link shows, to bring favorites back.
+// The home page's favorites: a row of recipe cards under the start button.
+// Hidden until something is saved. The sync code lives in <SyncBar> at the
+// top of the page; restoring a code there changes the device, and this row
+// reloads for it.
 export function FavoritesPanel() {
   const device = useDevice();
   // Favorites as loaded for one device id; anything else means still loading.
   const [loaded, setLoaded] = useState<{ deviceId: string; recipes: SharedRecipe[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [managing, setManaging] = useState(false);
 
   useEffect(() => {
     if (!device) return;
@@ -35,76 +35,83 @@ export function FavoritesPanel() {
       });
   }, [device]);
 
-  const recipes =
-    device === undefined ? null : device === null ? [] : loaded?.deviceId === device.device_id ? loaded.recipes : null;
-
-  function restored(d: Device, list: SharedRecipe[]) {
-    setLoaded({ deviceId: d.device_id, recipes: list });
-    switchDevice(d);
-  }
+  const recipes = device && loaded?.deviceId === device.device_id ? loaded.recipes : null;
 
   if (error) return <Notice tone="danger">{error}</Notice>;
-  if (recipes === null) return null; // still loading: no placeholder, so the page doesn't jump
-
-  if (recipes.length === 0) {
-    return (
-      <div id="my-favorites" className="-mt-4 flex scroll-mt-6 flex-col items-center gap-3">
-        <RestoreForm onRestored={restored} currentCode={device?.sync_code ?? null} />
-      </div>
-    );
-  }
+  // Loading, nothing saved, or no device yet: no section at all.
+  if (!recipes || recipes.length === 0) return null;
 
   const header = (
     <div>
       <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
         Your favorites
       </h2>
-      {device && (
-        <p className="mt-1 text-sm text-muted">
-          Sync code <span className="font-mono font-bold text-foreground">{device.sync_code}</span>
-          {" · "}
-          <button
-            type="button"
-            onClick={() => setManaging((m) => !m)}
-            aria-expanded={managing}
-            className="font-semibold text-accent-ink underline underline-offset-4 hover:no-underline"
-          >
-            {managing ? "Done" : "Use a different code"}
-          </button>
-        </p>
-      )}
+      <p className="mt-1 text-sm text-muted">Recipes you saved. Tap one to make it again.</p>
     </div>
   );
 
   return (
     <section id="my-favorites" className="scroll-mt-6" aria-labelledby="favorites-heading">
-      <FavoritesCarousel recipes={recipes} header={header}>
-        {managing && device && (
-          <div className="card flex flex-col gap-4 text-sm">
-            <p className="text-muted">
-              Type <span className="font-mono font-bold text-foreground">{device.sync_code}</span> on another phone or
-              laptop, or here after clearing your browser, to get these favorites back. Anyone with the code can see
-              and change them.
-            </p>
-            <SwitchOptions device={device} onSwitched={restored} />
-            <RestoreForm onRestored={restored} currentCode={device.sync_code} startOpen />
-          </div>
-        )}
-      </FavoritesCarousel>
+      <FavoritesCarousel recipes={recipes} header={header} />
     </section>
   );
 }
 
+/**
+ * One slim line at the top of the home page: this browser's sync code and a
+ * way to use another, or "Have a sync code?" before anything is saved. The
+ * full options open in a small panel underneath.
+ */
+export function SyncBar() {
+  const device = useDevice();
+  const [open, setOpen] = useState(false);
+
+  if (device === undefined) return null; // the server can't read the browser's storage
+
+  function switched(d: Device) {
+    switchDevice(d);
+    setOpen(false);
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <p className="text-sm text-muted">
+        {device ? (
+          <>
+            Sync code <span className="font-mono font-bold text-foreground">{device.sync_code}</span>
+            {" · "}
+          </>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="font-semibold text-accent-ink underline underline-offset-4 hover:no-underline"
+        >
+          {open ? "Close" : device ? "Use a different code" : "Have a sync code? Get your favorites"}
+        </button>
+      </p>
+      {open && (
+        <div className="card flex w-full max-w-xl flex-col gap-4 text-sm">
+          {device && (
+            <>
+              <p className="text-muted">
+                Type <span className="font-mono font-bold text-foreground">{device.sync_code}</span> on another phone
+                or laptop, or here after clearing your browser, to get your favorites back. Anyone with the code can
+                see and change them.
+              </p>
+              <SwitchOptions device={device} onSwitched={switched} />
+            </>
+          )}
+          <RestoreForm onRestored={switched} currentCode={device?.sync_code ?? null} startOpen />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Square-ish cards in a row that scrolls sideways (arrows on wider screens, swipe on phones). */
-function FavoritesCarousel({
-  recipes,
-  header,
-  children,
-}: {
-  recipes: SharedRecipe[];
-  header: React.ReactNode;
-  children?: React.ReactNode;
-}) {
+function FavoritesCarousel({ recipes, header }: { recipes: SharedRecipe[]; header: React.ReactNode }) {
   const { opening, error, open } = useOpenRecipe();
   const row = useRef<HTMLUListElement>(null);
 
@@ -138,7 +145,6 @@ function FavoritesCarousel({
           </div>
         )}
       </div>
-      {children}
       <ul
         ref={row}
         aria-label="Your favorites"
