@@ -137,5 +137,17 @@
       "safety_note": "Put leftovers in the fridge within 2 hours and eat them within 3 to 4 days. Reheat until steaming hot (165°F)."
     }
   ],
-  "macros_per_serving": { "calories": 1316, "protein_g": 78, "carbs_g": 80, "fat_g": 76 }
+  "macros_per_serving": { "calories": 1316, "protein_g": 78, "carbs_g": 80, "fat_g": 76 },
+  "facts": {
+    "version": 1,
+    "total_minutes": 35,
+    "hands_on_minutes": 20,
+    "diet": [],
+    "leftovers": {
+      "fridge_days": 3,
+      "freezer_months": null,
+      "reheat": "Microwave it covered with a splash of water, stirring halfway, until steaming hot all the way through.",
+      "tip": "Cream sauces can split in the freezer, so keep this one in the fridge."
+    }
+  }
 }

@@ -10,6 +10,7 @@ import { useOpenRecipe } from "@/lib/useOpenRecipe";
 
 import { MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
+import { CardFacts } from "../RecipeFacts";
 import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
@@ -121,6 +122,7 @@ function FavoritesCarousel({ recipes, header }: { recipes: SharedRecipe[]; heade
               )}
               <span className="flex flex-1 flex-col gap-1 p-3">
                 <span className="line-clamp-2 text-sm font-bold">{r.title}</span>
+                <CardFacts minutes={r.total_minutes} tags={r.diet_tags} />
                 <span className="mt-auto flex items-center gap-1 text-xs text-muted">
                   {opening === r.key ? (
                     <>

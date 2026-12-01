@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from app.models import Macros, Product, Recipe, Step
+from app.models import Macros, Product, Recipe, RecipeFacts, Step
 
 # Bump when the steps prompt changes in a way old cached steps should follow.
 # Old steps are rewritten in place (app/step_upgrade.py) instead of re-running
@@ -28,3 +28,6 @@ class Extraction:
     key: str | None = None
     # Which steps prompt wrote `steps` (see STEPS_VERSION).
     steps_version: int = STEPS_VERSION
+    # Time, diet, and leftovers (app/pipeline/facts.py). None until written; saved
+    # recipes without them are filled in on startup (app/facts_backfill.py).
+    facts: RecipeFacts | None = None

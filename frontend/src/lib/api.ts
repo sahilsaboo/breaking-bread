@@ -25,6 +25,11 @@ export type CookAlongUpdate = Schemas["CookAlongUpdate"];
 export type WeekRequest = Schemas["WeekRequest"];
 export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
+export type Leftovers = Schemas["Leftovers"];
+export type CookEntry = Schemas["CookEntry"];
+export type DietTag = NonNullable<SharedRecipe["diet_tags"]>[number];
+/** Diet tags plus "quick" (about 30 minutes or less), for the recipe filters. */
+export type RecipeFilter = DietTag | "quick";
 
 // Same-origin path; next.config.ts forwards /api/* to the backend.
 const API_URL = "/api";
@@ -134,9 +139,19 @@ export const api = {
       method: "DELETE",
     }),
   planWeek: (body: WeekRequest) => request<WeekPlan>("/week", { method: "POST", body: JSON.stringify(body) }),
-  popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
+  popularRecipes: (filters: RecipeFilter[] = []) =>
+    request<SharedRecipe[]>(
+      `/recipes/popular${filters.length ? `?${new URLSearchParams(filters.map((f) => ["filter", f]))}` : ""}`,
+    ),
   searchRecipes: (q: string) => request<SearchResult[]>(`/recipes/search?${new URLSearchParams({ q })}`),
   sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
+
+  // Cooking history (docs/decisions.md #23), under the same device id as favorites.
+  recordCook: (deviceId: string, body: { recipe_key: string; servings?: number | null }) =>
+    request<CookEntry>(`/devices/${encodeURIComponent(deviceId)}/cooks`, { method: "POST", body: JSON.stringify(body) }),
+  listCooks: (deviceId: string) => request<CookEntry[]>(`/devices/${encodeURIComponent(deviceId)}/cooks`),
+  deleteCook: (deviceId: string, cookId: string) =>
+    request<void>(`/devices/${encodeURIComponent(deviceId)}/cooks/${encodeURIComponent(cookId)}`, { method: "DELETE" }),
 
   // Favorites: no accounts, just a device id and its sync code (src/lib/device.ts).
   createDevice: () => request<Device>("/devices", { method: "POST" }),

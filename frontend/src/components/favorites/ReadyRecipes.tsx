@@ -2,13 +2,22 @@
 
 import { useEffect, useState } from "react";
 
-import { api, ApiError, type SearchResult, type SharedRecipe } from "@/lib/api";
+import { api, ApiError, type RecipeFilter, type SearchResult, type SharedRecipe } from "@/lib/api";
 
+import { DietLegend, FILTER_LABELS } from "../RecipeFacts";
 import { Spinner } from "../Spinner";
 import { DishOfTheWeek } from "../ratings/DishOfTheWeek";
 import { RecipeList } from "./RecipeList";
 
 const IDEAS = ["Cheap and filling", "High protein", "Cozy comfort food", "Quick, under 20 minutes"];
+const FILTERS: RecipeFilter[] = ["vegetarian", "vegan", "gluten_free", "dairy_free", "high_protein", "quick"];
+
+/** Same rule as the backend (app/favorites.py `matches`), for search results. */
+function fits(r: SharedRecipe, filters: RecipeFilter[]): boolean {
+  return filters.every((f) =>
+    f === "quick" ? r.total_minutes != null && r.total_minutes <= 30 : r.diet_tags.includes(f),
+  );
+}
 
 // Recipes other cooks already made, most saved first, plus a vibe search over
 // them (docs/decisions.md #16). They open instantly. Hidden while empty, or if
@@ -20,6 +29,22 @@ export function ReadyRecipes() {
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Diet and time filters (GitHub issue #54): Popular reloads with them; search results are filtered here.
+  const [filters, setFilters] = useState<RecipeFilter[]>([]);
+  const [filtered, setFiltered] = useState<{ forKey: string; recipes: SharedRecipe[] } | null>(null);
+  const filterKey = filters.join(",");
+  const fitting = filters.length === 0 ? recipes : filtered?.forKey === filterKey ? filtered.recipes : null;
+
+  function toggleFilter(f: RecipeFilter) {
+    const next = filters.includes(f) ? filters.filter((x) => x !== f) : FILTERS.filter((x) => x === f || filters.includes(x));
+    setFilters(next);
+    if (next.length === 0) return;
+    const key = next.join(",");
+    api
+      .popularRecipes(next)
+      .then((list) => setFiltered({ forKey: key, recipes: list }))
+      .catch(() => setFiltered({ forKey: key, recipes: [] }));
+  }
 
   useEffect(() => {
     api.popularRecipes().then(setRecipes).catch(() => setRecipes([]));
@@ -114,6 +139,32 @@ export function ReadyRecipes() {
       )}
       {error && <p className="text-sm text-danger">{error}</p>}
 
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter recipes">
+          <span className="text-sm font-bold">Filter:</span>
+          {FILTERS.map((f) => {
+            const on = filters.includes(f);
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleFilter(f)}
+                className={`rounded-full border-2 px-3 py-1 text-sm font-semibold ${
+                  on
+                    ? "border-accent bg-accent text-accent-fg"
+                    : "border-border bg-card text-accent-ink hover:border-accent hover:bg-accent-soft"
+                }`}
+              >
+                {on && <span aria-hidden>✓ </span>}
+                {FILTER_LABELS[f]}
+              </button>
+            );
+          })}
+        </div>
+        <DietLegend />
+      </div>
+
       {searched !== null && results !== null ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">
@@ -130,13 +181,24 @@ export function ReadyRecipes() {
               <span aria-hidden className="text-base leading-none">×</span> Clear search
             </button>
           </p>
-          {results.length > 0 && <RecipeList recipes={results} label="Search results" />}
+          {results.length > 0 &&
+            (results.some((r) => fits(r, filters)) ? (
+              <RecipeList recipes={results.filter((r) => fits(r, filters))} label="Search results" />
+            ) : (
+              <p className="text-sm text-muted">None of these fit your filters. Try turning one off.</p>
+            ))}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <DishOfTheWeek />
-          <h3 className="font-bold">Popular recipes</h3>
-          <RecipeList recipes={recipes} label="Popular recipes" />
+          {filters.length === 0 && <DishOfTheWeek />}
+          <h3 className="font-bold">{filters.length === 0 ? "Popular recipes" : "Recipes that fit"}</h3>
+          {fitting === null ? (
+            <p className="text-sm text-muted">Loading recipes…</p>
+          ) : fitting.length === 0 ? (
+            <p className="text-sm text-muted">No recipes fit those filters yet. Try turning one off.</p>
+          ) : (
+            <RecipeList recipes={fitting} label={filters.length === 0 ? "Popular recipes" : "Recipes that fit"} />
+          )}
         </div>
       )}
     </section>

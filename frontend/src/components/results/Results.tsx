@@ -11,6 +11,7 @@ import { ShareButton } from "../ShareButton";
 import { RecipeComments } from "../comments/RecipeComments";
 import { AddToWeekButton } from "../week/AddToWeekButton";
 import { Notice } from "../Notice";
+import { PlanFacts } from "../RecipeFacts";
 import { CostSummary } from "./CostSummary";
 import { GroceryList } from "./GroceryList";
 import { MacrosPanel } from "./MacrosPanel";
@@ -98,6 +99,7 @@ export function Results({
             </>
           )}
         </p>
+        <PlanFacts totalMinutes={plan.total_minutes} handsOnMinutes={plan.hands_on_minutes} tags={plan.diet_tags} />
         <ServingsPicker
           // The chosen size, not plan.servings: the plan lags while it reloads, so
           // quick taps would all count up from the same old number.

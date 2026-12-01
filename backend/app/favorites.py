@@ -17,7 +17,8 @@ import uuid
 from datetime import UTC, datetime
 
 from app.adapters import supabase
-from app.models import Device, FavoriteState, SharedRecipe
+from app.models import QUICK_MINUTES, Device, FavoriteState, RecipeFilter, SharedRecipe
+from app.pipeline.facts import card_fields
 
 log = logging.getLogger(__name__)
 
@@ -167,13 +168,32 @@ def set_favorite(device_id: str, recipe_key: str, favorited: bool) -> FavoriteSt
 
 
 _BASE_FIELDS = "key,title,creator,source_url,favorite_count"
+# Time and diet tags for the cards, read out of the stored recipe JSON (no extra columns).
+_FACT_FIELDS = "facts:data->facts,macros:data->macros_total,servings:data->recipe->servings"
 # Off when the database predates migration 0003 (no thumbnail_url column yet),
 # so the lists keep working without pictures until it's run.
 _thumbnail_column = True
 
 
 def _recipe_fields() -> str:
-    return _BASE_FIELDS + (",thumbnail_url" if _thumbnail_column else "")
+    return _BASE_FIELDS + (",thumbnail_url" if _thumbnail_column else "") + "," + _FACT_FIELDS
+
+
+def card(row: dict) -> SharedRecipe:
+    """A recipe card from a row selected with _recipe_fields()."""
+    base = {k: row.get(k) for k in ("key", "title", "creator", "source_url", "favorite_count", "thumbnail_url")}
+    return SharedRecipe(**base, **card_fields(row))
+
+
+def matches(recipe: SharedRecipe, filters: list[RecipeFilter]) -> bool:
+    """Every filter fits. Recipes without time estimates yet never count as quick."""
+    for f in filters:
+        if f == "quick":
+            if recipe.total_minutes is None or recipe.total_minutes > QUICK_MINUTES:
+                return False
+        elif f not in recipe.diet_tags:
+            return False
+    return True
 
 
 def _get_recipes(table: str, params: dict[str, str]) -> list:
@@ -200,23 +220,28 @@ def list_favorites(device_id: str) -> list[SharedRecipe]:
     except supabase.SupabaseError as e:
         log.warning("Favorites call failed: %s", e)
         raise FavoritesUnavailable("Favorites aren't available right now. Try again soon.") from e
-    return [SharedRecipe(**r["recipes"]) for r in rows if r.get("recipes")]
+    return [card(r["recipes"]) for r in rows if r.get("recipes")]
 
 
-def popular(limit: int = 12) -> list[SharedRecipe]:
+def popular(limit: int = 12, filters: list[RecipeFilter] | None = None) -> list[SharedRecipe]:
     """Every recipe in the shared database, most saved first, then most
-    recently used. Unused, unsaved ones age out after 30 days."""
+    recently used. Unused, unsaved ones age out after 30 days. With filters
+    (diet tags, "quick"), only recipes that fit all of them; the catalog is
+    small (tens of recipes), so they're filtered here rather than in SQL."""
     if not supabase.configured():
         return []  # The home page just leaves the section out.
+    params = {"select": "{fields}", "order": "favorite_count.desc,last_used_at.desc"}
+    if not filters:
+        params["limit"] = str(limit)
     try:
-        rows = _get_recipes(
-            "recipes",
-            {"select": "{fields}", "order": "favorite_count.desc,last_used_at.desc", "limit": str(limit)},
-        )
+        rows = _get_recipes("recipes", params)
     except supabase.SupabaseError as e:
         log.warning("Popular recipes call failed: %s", e)
         return []
-    return [SharedRecipe(**r) for r in rows]
+    cards = [card(r) for r in rows]
+    if filters:
+        cards = [c for c in cards if matches(c, filters)]
+    return cards[:limit]
 
 
 def shared(key: str) -> SharedRecipe | None:
@@ -229,7 +254,7 @@ def shared(key: str) -> SharedRecipe | None:
     except supabase.SupabaseError as e:
         log.warning("Shared recipe lookup failed for %s: %s", key, e)
         return None
-    return SharedRecipe(**rows[0]) if rows else None
+    return card(rows[0]) if rows else None
 
 
 def recipes_by_keys(keys: list[str]) -> list[SharedRecipe]:
@@ -238,4 +263,4 @@ def recipes_by_keys(keys: list[str]) -> list[SharedRecipe]:
         return []
     quoted = ",".join('"' + k.replace('"', "") + '"' for k in keys)
     rows = _get_recipes("recipes", {"key": f"in.({quoted})", "select": "{fields}"})
-    return [SharedRecipe(**r) for r in rows]
+    return [card(r) for r in rows]

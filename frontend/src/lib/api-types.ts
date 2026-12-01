@@ -68,7 +68,8 @@ export interface paths {
         /**
          * Popular Recipes
          * @description Recipes anyone can open instantly, most saved first, for the landing
-         *     page. Empty if the shared database is off.
+         *     page. Repeat `filter` to keep only recipes that fit every one (diet tags, or
+         *     "quick" for about 30 minutes or less). Empty if the shared database is off.
          */
         get: operations["popular_recipes_api_recipes_popular_get"];
         put?: never;
@@ -431,6 +432,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{device_id}/cooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cooks
+         * @description Dishes this browser cooked, newest first, with its star rating of each.
+         */
+        get: operations["list_cooks_api_devices__device_id__cooks_get"];
+        put?: never;
+        /**
+         * Record Cook
+         * @description Record that this browser cooked a shared recipe (on "You cooked it!").
+         *     Finishing the same recipe again within a few hours returns the earlier entry.
+         */
+        post: operations["record_cook_api_devices__device_id__cooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/cooks/{cook_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Cook */
+        delete: operations["delete_cook_api_devices__device_id__cooks__cook_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -600,6 +643,21 @@ export interface components {
             step?: number | null;
             /** Reaction */
             reaction?: ("done" | "help" | "nice") | null;
+        };
+        /** CookEntry */
+        CookEntry: {
+            /** Id */
+            id: string;
+            recipe: components["schemas"]["SharedRecipe"];
+            /** Cooked At */
+            cooked_at: string;
+            /** Servings */
+            servings?: number | null;
+            /**
+             * Stars
+             * @description This browser's rating of the recipe, if any
+             */
+            stars?: number | null;
         };
         /** Costs */
         Costs: {
@@ -779,6 +837,29 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Leftovers */
+        Leftovers: {
+            /**
+             * Fridge Days
+             * @description Days it keeps in a sealed container in the fridge; 0 = eat it fresh
+             */
+            fridge_days: number;
+            /**
+             * Freezer Months
+             * @description None when it doesn't freeze well
+             */
+            freezer_months?: number | null;
+            /**
+             * Reheat
+             * @description How to reheat it, microwave first
+             */
+            reheat: string;
+            /**
+             * Tip
+             * @description One storage tip for this dish, if any
+             */
+            tip?: string | null;
+        };
         /** Macros */
         Macros: {
             /** Calories */
@@ -838,6 +919,24 @@ export interface components {
              * @description Shared-database key for favorites (tiktok:<id>); None for pasted text
              */
             recipe_key?: string | null;
+            /**
+             * Total Minutes
+             * @description Estimated minutes start to finish for the video's servings; None until estimated
+             */
+            total_minutes?: number | null;
+            /**
+             * Hands On Minutes
+             * @description Estimated minutes of active work
+             */
+            hands_on_minutes?: number | null;
+            /**
+             * Diet Tags
+             * @description Estimated; high_protein means >= 25 g protein per serving
+             * @default []
+             */
+            diet_tags: ("vegetarian" | "vegan" | "gluten_free" | "dairy_free" | "high_protein")[];
+            /** @description How long leftovers keep and how to reheat them */
+            leftovers?: components["schemas"]["Leftovers"] | null;
         };
         /** MyRating */
         MyRating: {
@@ -857,6 +956,16 @@ export interface components {
             name?: string | null;
             /** Body */
             body: string;
+        };
+        /** NewCook */
+        NewCook: {
+            /** Recipe Key */
+            recipe_key: string;
+            /**
+             * Servings
+             * @description How many servings they cooked
+             */
+            servings?: number | null;
         };
         /** NewCookAlong */
         NewCookAlong: {
@@ -971,6 +1080,17 @@ export interface components {
              * @description The video's cover picture, when stored
              */
             thumbnail_url?: string | null;
+            /**
+             * Total Minutes
+             * @description Estimated minutes start to finish
+             */
+            total_minutes?: number | null;
+            /**
+             * Diet Tags
+             * @description Estimated diet tags
+             * @default []
+             */
+            diet_tags: ("vegetarian" | "vegan" | "gluten_free" | "dairy_free" | "high_protein")[];
             /** Reason */
             reason: string;
         };
@@ -1002,6 +1122,17 @@ export interface components {
              * @description The video's cover picture, when stored
              */
             thumbnail_url?: string | null;
+            /**
+             * Total Minutes
+             * @description Estimated minutes start to finish
+             */
+            total_minutes?: number | null;
+            /**
+             * Diet Tags
+             * @description Estimated diet tags
+             * @default []
+             */
+            diet_tags: ("vegetarian" | "vegan" | "gluten_free" | "dairy_free" | "high_protein")[];
         };
         /**
          * Stage
@@ -1273,6 +1404,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                filter?: ("vegetarian" | "vegan" | "gluten_free" | "dairy_free" | "high_protein" | "quick")[];
             };
             header?: never;
             path?: never;
@@ -1934,6 +2066,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyRating"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cooks_api_devices__device_id__cooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_cook_api_devices__device_id__cooks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCook"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cook_api_devices__device_id__cooks__cook_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                cook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

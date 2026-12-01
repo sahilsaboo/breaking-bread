@@ -19,6 +19,7 @@ from app import favorites
 from app.adapters import claude, supabase
 from app.costs import compute_costs
 from app.models import Ingredient, Product, SearchResult
+from app.pipeline.facts import HIGH_PROTEIN_GRAMS, card_fields
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +42,7 @@ def _summary(row: dict) -> dict | None:
         ]
         macros = data.get("macros_total") or {}
         timed = sum(s.get("timer_seconds") or 0 for s in data.get("steps", []))
+        card = card_fields({"facts": data.get("facts"), "macros": macros, "servings": data["recipe"]["servings"]})
         return {
             "key": row["key"],
             "title": row["title"],
@@ -50,7 +52,13 @@ def _summary(row: dict) -> dict | None:
             "calories_per_serving": round((macros.get("calories") or 0) / servings),
             "protein_g_per_serving": round((macros.get("protein_g") or 0) / servings),
             "steps": len(data.get("steps", [])),
-            "timed_minutes": round(timed / 60),
+            # Estimated start to finish; falls back to the timers alone until estimated.
+            **(
+                {"total_minutes": card["total_minutes"]}
+                if card["total_minutes"]
+                else {"timed_minutes": round(timed / 60)}
+            ),
+            "diet_tags": card["diet_tags"],
         }
     except (KeyError, TypeError, ValueError) as e:
         log.warning("Skipping %s in search: %s", row.get("key"), e)
@@ -80,12 +88,14 @@ class Matches(BaseModel):
 
 
 SYSTEM = f"""You help college students who are new to cooking pick a recipe. You get a short list
-of recipes (with cost and protein per serving and how long the timed cooking takes) and what
-the student is in the mood for, in their own words: a vibe, a craving, a budget, a diet, a time
-limit. Return up to {MAX_RESULTS} recipes that fit, best first, each with a short, friendly
-reason that points to the specific thing that fits ("Under $4 a serving and ready in 20
-minutes"). Only use keys from the list. Leave out recipes that don't fit; an empty list is fine.
-Respect hard limits like vegetarian, no oven, or a price cap exactly."""
+of recipes (with cost and protein per serving, estimated minutes start to finish, or only the
+timed cooking when there's no estimate yet, and diet tags) and what the student is in the mood
+for, in their own words: a vibe, a craving, a budget, a diet, a time limit. Return up to
+{MAX_RESULTS} recipes that fit, best first, each with a short, friendly reason that points to the
+specific thing that fits ("Under $4 a serving and ready in 20 minutes"). Only use keys from the
+list. Leave out recipes that don't fit; an empty list is fine. Respect hard limits like
+vegetarian, no oven, or a price cap exactly: for a diet, only pick recipes with that diet tag
+(high_protein means at least {HIGH_PROTEIN_GRAMS} g protein per serving)."""
 
 
 def _keyword(query: str, items: list[dict]) -> list[Match]:

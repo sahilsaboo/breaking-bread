@@ -10,6 +10,7 @@ from app.jobs import Store
 from app.models import JobStatus, Servings
 from app.pipeline import extract
 from app.pipeline.estimates import DraftEstimate, DraftEstimates, to_products_and_macros
+from app.pipeline.facts import DraftFacts
 from app.pipeline.guidance import DraftGuidance, DraftStep, DraftTerm, to_steps
 from app.pipeline.plan import build_plan
 from app.pipeline.structure import DraftIngredient, DraftRecipe, to_recipe
@@ -59,6 +60,15 @@ def draft_guidance():
     )
 
 
+def draft_facts():
+    # Claude wrongly calls garlic butter rice dairy-free; the butter check removes it.
+    return DraftFacts(
+        total_minutes=12, hands_on_minutes=30, vegetarian=True, vegan=False, gluten_free=True, dairy_free=True,
+        fridge_days=6, freezes_well=True, freezer_months=9, reheat=" Microwave covered with a splash of water. ",
+        storage_tip="",
+    )
+
+
 def draft_estimates():
     return DraftEstimates(
         items=[
@@ -96,6 +106,10 @@ def fakes(monkeypatch):
             return draft_guidance()
         if output is DraftEstimates:
             return draft_estimates()
+        if output is DraftFacts:
+            if state.get("facts_fail"):
+                raise claude.ClaudeError("down")
+            return draft_facts()
         raise AssertionError(output)
 
     def fake_download(url, workdir):
@@ -159,11 +173,38 @@ def test_complete_caption_uses_servings_said_in_the_video(fakes):
     assert {i.source for i in extraction.recipe.ingredients} == {"caption"}
 
 
-def test_a_new_video_costs_three_claude_calls(fakes):
+def test_a_new_video_costs_four_claude_calls(fakes):
     _, calls = fakes
     store = Store()
     wait(store, store.create_job(url=URL, text=None).job_id)
-    assert sorted(calls["claude"]) == ["DraftEstimates", "DraftGuidance", "DraftRecipe"]
+    assert sorted(calls["claude"]) == ["DraftEstimates", "DraftFacts", "DraftGuidance", "DraftRecipe"]
+
+
+def test_facts_are_checked_and_reach_the_plan(fakes):
+    store = Store()
+    job = wait(store, store.create_job(url=URL, text=None).job_id)
+    extraction = store.get_extraction(job.recipe_id)
+    facts = extraction.facts
+    # Never shorter than the 15-minute timer, rounded to 5; hands-on can't exceed it.
+    assert (facts.total_minutes, facts.hands_on_minutes) == (15, 15)
+    assert facts.diet == ["vegetarian", "gluten_free"]  # butter: not dairy-free
+    # Clamped to conservative food-safety limits.
+    assert (facts.leftovers.fridge_days, facts.leftovers.freezer_months) == (4, 4)
+    assert facts.leftovers.reheat == "Microwave covered with a splash of water."
+    assert facts.leftovers.tip is None
+    plan = build_plan(extraction, None, [])
+    assert plan.total_minutes == 15 and plan.leftovers == facts.leftovers
+    assert plan.diet_tags == ["vegetarian", "gluten_free"]  # 4.6 g protein a serving: not high protein
+
+
+def test_a_failed_facts_call_still_finishes_the_recipe(fakes):
+    state, _ = fakes
+    state["facts_fail"] = True
+    store = Store()
+    job = wait(store, store.create_job(url=URL, text=None).job_id)
+    assert job.status == JobStatus.done
+    plan = build_plan(store.get_extraction(job.recipe_id), None, [])
+    assert plan.total_minutes is None and plan.leftovers is None and plan.diet_tags == []
 
 
 def test_complete_caption_survives_a_failed_download(fakes, monkeypatch):

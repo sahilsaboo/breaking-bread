@@ -6,7 +6,8 @@ aren't cached. Instead one Claude call rewrites the old steps, and each new
 step keeps its original step's video clip.
 
 On startup the backend upgrades every shared (Supabase) recipe in a background
-thread (and then backfills missing recipe card pictures, app/thumbnails.py); a row is only touched when its steps are older, so restarts after that
+thread (and then fills in time, diet tags, and leftovers, app/facts_backfill.py, and
+missing recipe card pictures, app/thumbnails.py); a row is only touched when its steps are older, so restarts after that
 do nothing. Committed demo fixtures are upgraded with
 `scripts/upgrade_steps.py`, since Render can't write to the repo.
 """
@@ -17,7 +18,7 @@ import os
 import threading
 from dataclasses import replace
 
-from app import cache, favorites, step_tips, thumbnails
+from app import cache, facts_backfill, favorites, step_tips, thumbnails
 from app.adapters import claude, supabase
 from app.pipeline.guidance import shorten_steps_mapped
 from app.pipeline.result import STEPS_VERSION, Extraction
@@ -105,7 +106,9 @@ def start_background_upgrade() -> None:
             log.info("Step upgrade finished: %d shared recipe(s) upgraded", n)
         except supabase.SupabaseError as e:
             log.warning("Step upgrade couldn't list shared recipes: %s", e)
-        # Same thread, after the steps: recipe card pictures for older recipes.
+        # Same thread, after the steps: time, diet tags, and leftovers (they read the
+        # new steps), then recipe card pictures for older recipes.
+        log.info("Facts backfill finished: %d recipe(s) filled in", facts_backfill.backfill())
         log.info("Picture backfill finished: %d picture(s) stored", thumbnails.backfill())
 
     threading.Thread(target=run, name="step-upgrade", daemon=True).start()

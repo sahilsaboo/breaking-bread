@@ -16,12 +16,13 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, cookalong, favorites, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, history, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
     Comment,
     CookAlong,
+    CookEntry,
     CookAlongSeat,
     CookAlongUpdate,
     CreateRecipeRequest,
@@ -32,12 +33,14 @@ from app.models import (  # noqa: E402
     JoinCookAlong,
     MealPlan,
     MyRating,
+    NewCook,
     NewCookAlong,
     NewComment,
     NewStepTip,
     PlanRequest,
     RatingRequest,
     Recipe,
+    RecipeFilter,
     RestoreRequest,
     ScaleStepsRequest,
     SearchResult,
@@ -104,10 +107,13 @@ def get_job(job_id: str) -> Job:
 
 
 @router.get("/recipes/popular")
-def popular_recipes(limit: int = 12) -> list[SharedRecipe]:
+def popular_recipes(
+    limit: int = 12, filters: list[RecipeFilter] = Query(default=[], alias="filter")
+) -> list[SharedRecipe]:
     """Recipes anyone can open instantly, most saved first, for the landing
-    page. Empty if the shared database is off."""
-    return favorites.popular(max(1, min(limit, 50)))
+    page. Repeat `filter` to keep only recipes that fit every one (diet tags, or
+    "quick" for about 30 minutes or less). Empty if the shared database is off."""
+    return favorites.popular(max(1, min(limit, 50)), filters)
 
 
 @router.get("/recipes/search")
@@ -278,6 +284,27 @@ def rate_recipe(device_id: str, recipe_key: str, body: RatingRequest) -> MyRatin
 @router.get("/devices/{device_id}/ratings/{recipe_key}")
 def my_rating(device_id: str, recipe_key: str) -> MyRating:
     return _favorites_call(ratings.mine, device_id, recipe_key)
+
+
+# --- Cooking history (docs/decisions.md #23) ------------------------------------
+
+
+@router.post("/devices/{device_id}/cooks", status_code=201)
+def record_cook(device_id: str, body: NewCook) -> CookEntry:
+    """Record that this browser cooked a shared recipe (on "You cooked it!").
+    Finishing the same recipe again within a few hours returns the earlier entry."""
+    return _favorites_call(history.record, device_id, body)
+
+
+@router.get("/devices/{device_id}/cooks")
+def list_cooks(device_id: str) -> list[CookEntry]:
+    """Dishes this browser cooked, newest first, with its star rating of each."""
+    return _favorites_call(history.list_history, device_id)
+
+
+@router.delete("/devices/{device_id}/cooks/{cook_id}", status_code=204)
+def delete_cook(device_id: str, cook_id: str) -> None:
+    _favorites_call(history.delete, device_id, cook_id)
 
 
 @router.post("/devices", status_code=201)

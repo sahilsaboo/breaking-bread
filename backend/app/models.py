@@ -88,6 +88,31 @@ class Macros(BaseModel):
     approximate: bool
 
 
+# --- Time, diet tags, and leftovers (estimates; see app/pipeline/facts.py) ------
+
+DietTag = Literal["vegetarian", "vegan", "gluten_free", "dairy_free", "high_protein"]
+# Recipe card filters: the diet tags, plus "quick" (about 30 minutes or less in total).
+RecipeFilter = Literal["vegetarian", "vegan", "gluten_free", "dairy_free", "high_protein", "quick"]
+QUICK_MINUTES = 30
+
+
+class Leftovers(BaseModel):
+    fridge_days: int = Field(ge=0, le=4, description="Days it keeps in a sealed container in the fridge; 0 = eat it fresh")
+    freezer_months: int | None = Field(default=None, ge=1, le=4, description="None when it doesn't freeze well")
+    reheat: str = Field(description="How to reheat it, microwave first")
+    tip: str | None = Field(default=None, description="One storage tip for this dish, if any")
+
+
+class RecipeFacts(BaseModel):
+    """Estimated once per recipe by one Claude call, stored with the recipe."""
+
+    version: int
+    total_minutes: int = Field(ge=1, description="Start of prep to food on the plate, for a beginner")
+    hands_on_minutes: int = Field(ge=1, description="Part of total_minutes spent actively working")
+    diet: list[DietTag] = Field(description="Diets from the ingredients (never high_protein, which comes from macros)")
+    leftovers: Leftovers
+
+
 class Recipe(BaseModel):
     """Output of extraction: what the reel says to cook."""
 
@@ -129,6 +154,12 @@ class MealPlan(BaseModel):
     recipe_key: str | None = Field(
         default=None, description="Shared-database key for favorites (tiktok:<id>); None for pasted text"
     )
+    total_minutes: int | None = Field(
+        default=None, description="Estimated minutes start to finish for the video's servings; None until estimated"
+    )
+    hands_on_minutes: int | None = Field(default=None, description="Estimated minutes of active work")
+    diet_tags: list[DietTag] = Field(default=[], description="Estimated; high_protein means >= 25 g protein per serving")
+    leftovers: Leftovers | None = Field(default=None, description="How long leftovers keep and how to reheat them")
 
 
 # --- Shared recipes and favorites (docs/decisions.md #15) -------------------
@@ -144,6 +175,8 @@ class SharedRecipe(BaseModel):
     source_url: str
     favorite_count: int
     thumbnail_url: str | None = Field(default=None, description="The video's cover picture, when stored")
+    total_minutes: int | None = Field(default=None, description="Estimated minutes start to finish")
+    diet_tags: list[DietTag] = Field(default=[], description="Estimated diet tags")
 
 
 class SearchResult(SharedRecipe):
@@ -388,3 +421,19 @@ class NewStepTip(BaseModel):
     step: int = Field(ge=1, le=200)
     name: str | None = Field(default=None, max_length=30)
     body: str = Field(min_length=1, max_length=200)
+
+
+# --- Cooking history (docs/decisions.md #23) -------------------------------------
+
+
+class NewCook(BaseModel):
+    recipe_key: str
+    servings: int | None = Field(default=None, ge=1, le=MAX_SERVINGS, description="How many servings they cooked")
+
+
+class CookEntry(BaseModel):
+    id: str
+    recipe: SharedRecipe
+    cooked_at: str
+    servings: int | None = None
+    stars: int | None = Field(default=None, description="This browser's rating of the recipe, if any")
