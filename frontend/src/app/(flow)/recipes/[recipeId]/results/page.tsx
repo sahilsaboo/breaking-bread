@@ -12,7 +12,9 @@ export default async function ResultsPage({
 
   return (
     <>
-      <FlowSteps current="Your plan" />
+      <div className="mx-auto w-full max-w-3xl lg:max-w-none">
+        <FlowSteps current="Your plan" />
+      </div>
       <Results recipeId={recipeId} zip={typeof zip === "string" ? zip : ""} owned={ownedIds} servings={servingsCount} />
     </>
   );

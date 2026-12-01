@@ -5,9 +5,9 @@ import { RecipePreview } from "@/components/RecipePreview";
 export default async function RecipePage({ params }: PageProps<"/recipes/[recipeId]">) {
   const { recipeId } = await params;
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <FlowSteps current="Recipe" />
       <RecipePreview recipeId={recipeId} />
-    </>
+    </div>
   );
 }

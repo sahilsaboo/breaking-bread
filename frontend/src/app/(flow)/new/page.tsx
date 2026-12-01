@@ -14,7 +14,7 @@ export const metadata = { title: "Make a meal from a video · Breaking Bread" };
 
 export default function NewRecipe() {
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <FlowSteps current="Link" />
       <h1 className="text-4xl font-extrabold tracking-tight text-balance">
         Saw a recipe you want to make?
@@ -36,6 +36,6 @@ export default function NewRecipe() {
         ))}
       </ul>
       <LinkForm />
-    </>
+    </div>
   );
 }

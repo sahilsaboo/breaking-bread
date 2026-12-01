@@ -9,9 +9,9 @@ export default async function PantryPage({
   const { zip } = await searchParams;
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <FlowSteps current="Pantry" />
       <PantryCheckoff recipeId={recipeId} zip={typeof zip === "string" ? zip : ""} />
-    </>
+    </div>
   );
 }
