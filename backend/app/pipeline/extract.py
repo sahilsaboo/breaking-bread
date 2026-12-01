@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlparse
 
-from app import cache
+from app import cache, thumbnails
 from app.adapters import claude, transcribe, video
 from app.models import Macros, Product, Recipe, Stage, Step
 from app.pipeline import estimates, guidance, structure
@@ -241,6 +241,8 @@ def real_extraction(
         if cache.shareable(video_key):
             result.key = video_key
         cache.put([link_key, video_key], result)
+        if cache.shareable(video_key) and cache.enabled():
+            thumbnails.store_cover_in_background(video_key, info.thumbnail)
         return result
     except video.VideoError as e:
         raise ExtractionError(str(e)) from e

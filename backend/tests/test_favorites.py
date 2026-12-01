@@ -47,7 +47,7 @@ class FakeSupabase:
                 table, first = part.split("(")
                 ref = next(r for r in self.tables[table] if r["key"] == row["recipe_key"])
                 fields = [first] + select.split("(")[1].rstrip(")").split(",")[1:]
-                out[table] = {f: ref[f] for f in fields}
+                out[table] = {f: ref.get(f) for f in fields}
                 break
             out[part] = row.get(part)
         return out

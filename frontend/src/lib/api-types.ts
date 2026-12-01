@@ -458,6 +458,11 @@ export interface components {
             source_url: string;
             /** Favorite Count */
             favorite_count: number;
+            /**
+             * Thumbnail Url
+             * @description The video's cover picture, when stored
+             */
+            thumbnail_url?: string | null;
         };
         /**
          * Stage

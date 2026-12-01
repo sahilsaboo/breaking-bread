@@ -55,3 +55,17 @@ def request(
     if r.status_code >= 400:
         raise SupabaseError(f"{method} {table}: {r.status_code} {r.text[:300]}", r.status_code, r.text)
     return r.json() if r.content else None
+
+
+def upload(bucket: str, path: str, data: bytes, content_type: str) -> str:
+    """Put a file in Supabase Storage (replacing any old one) and return its public URL."""
+    base = os.environ["SUPABASE_URL"].rstrip("/")
+    headers = {k: v for k, v in _headers().items() if k != "Content-Type"}
+    headers.update({"Content-Type": content_type, "x-upsert": "true", "Cache-Control": "max-age=604800"})
+    try:
+        r = httpx2.post(f"{base}/storage/v1/object/{bucket}/{path}", content=data, headers=headers, timeout=TIMEOUT)
+    except httpx2.HTTPError as e:
+        raise SupabaseError(f"upload {bucket}/{path}: {e}") from e
+    if r.status_code >= 400:
+        raise SupabaseError(f"upload {bucket}/{path}: {r.status_code} {r.text[:300]}", r.status_code, r.text)
+    return f"{base}/storage/v1/object/public/{bucket}/{path}"
