@@ -313,7 +313,7 @@ function PickGrid({
   return (
     <div className="flex flex-col gap-2">
       <h3 className="font-bold">{title}</h3>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {recipes.map((r) => {
           const on = picked.has(r.key);
           return (
@@ -331,13 +331,13 @@ function PickGrid({
                   <Image
                     src={r.thumbnail_url}
                     alt=""
-                    width={200}
-                    height={160}
-                    sizes="200px"
-                    className="aspect-[5/4] w-full bg-accent-soft object-cover"
+                    width={280}
+                    height={210}
+                    sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+                    className="aspect-[4/3] w-full bg-accent-soft object-cover"
                   />
                 ) : (
-                  <span className="grid aspect-[5/4] w-full place-items-center bg-accent-soft">
+                  <span className="grid aspect-[4/3] w-full place-items-center bg-accent-soft">
                     <MonoIllustration name="fork-and-knife-with-plate" size={48} tint="bg-accent-soft" />
                   </span>
                 )}
@@ -349,7 +349,10 @@ function PickGrid({
                 >
                   ✓
                 </span>
-                <span className="line-clamp-2 p-3 text-sm font-bold">{r.title}</span>
+                {/* Padding on a wrapper: on the clamped element itself, a cut-off line shows through the padding. */}
+                <span className="block p-3">
+                  <span className="line-clamp-3 text-sm leading-snug font-bold sm:text-base">{r.title}</span>
+                </span>
               </button>
             </li>
           );
