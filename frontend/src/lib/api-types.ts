@@ -177,6 +177,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Week
+         * @description Meal prep: one grocery list and cost for several shared recipes, each at
+         *     its own servings. Call with no `owned` first to list the combined
+         *     ingredients for the pantry check.
+         */
+        post: operations["plan_week_api_week_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -621,6 +643,99 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WeekGroceryItem */
+        WeekGroceryItem: {
+            /** Ingredient Id */
+            ingredient_id: string;
+            /** Name */
+            name: string;
+            product: components["schemas"]["Product"];
+            /** Packages */
+            packages: number;
+            /** Line Total */
+            line_total: number;
+            /** Recipes */
+            recipes: string[];
+        };
+        /** WeekIngredient */
+        WeekIngredient: {
+            /**
+             * Id
+             * @description Same ingredient across recipes shares one id
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Recipes
+             * @description Titles of the recipes that use it
+             */
+            recipes: string[];
+            /** Staple */
+            staple: boolean;
+            /** Owned */
+            owned: boolean;
+        };
+        /** WeekPlan */
+        WeekPlan: {
+            /** Zip Code */
+            zip_code: string;
+            /** Recipes */
+            recipes: components["schemas"]["WeekRecipe"][];
+            /** Ingredients */
+            ingredients: components["schemas"]["WeekIngredient"][];
+            /** Grocery List */
+            grocery_list: components["schemas"]["WeekGroceryItem"][];
+            /** @description Trip for the whole week; per_meal is the average per serving */
+            costs: components["schemas"]["Costs"];
+            /** Total Servings */
+            total_servings: number;
+            /**
+             * Missing
+             * @description Keys that couldn't be found (removed or never shared)
+             * @default []
+             */
+            missing: string[];
+        };
+        /** WeekRecipe */
+        WeekRecipe: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Source Url */
+            source_url: string;
+            /** Servings */
+            servings: number;
+            /**
+             * Per Meal
+             * @description Approximate cost of one serving
+             */
+            per_meal: number;
+        };
+        /** WeekRecipeRequest */
+        WeekRecipeRequest: {
+            /**
+             * Key
+             * @description Shared recipe key, e.g. tiktok:<id>
+             */
+            key: string;
+            /** Servings */
+            servings?: number | null;
+        };
+        /** WeekRequest */
+        WeekRequest: {
+            /** Zip Code */
+            zip_code: string;
+            /** Recipes */
+            recipes: components["schemas"]["WeekRecipeRequest"][];
+            /**
+             * Owned
+             * @description WeekIngredient ids the user already has
+             * @default []
+             */
+            owned: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -897,6 +1012,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Step"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_week_api_week_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekPlan"];
                 };
             };
             /** @description Validation Error */

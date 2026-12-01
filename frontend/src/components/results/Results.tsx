@@ -8,6 +8,7 @@ import { api, ApiError, type MealPlan } from "@/lib/api";
 
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
+import { AddToWeekButton } from "../week/AddToWeekButton";
 import { Notice } from "../Notice";
 import { CostSummary } from "./CostSummary";
 import { GroceryList } from "./GroceryList";
@@ -103,6 +104,16 @@ export function Results({
             <div className="mt-3">
               <ShareButton recipeKey={plan.recipe_key} title={plan.title} />
             </div>
+            {plan.source_url && (
+              <div className="mt-3">
+                <AddToWeekButton
+                  recipeKey={plan.recipe_key}
+                  title={plan.title}
+                  sourceUrl={plan.source_url}
+                  servings={servings ?? plan.original_servings}
+                />
+              </div>
+            )}
           </>
         )}
       </header>

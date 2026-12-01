@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { HeaderTagline } from "@/components/HeaderTagline";
+import { WeekLink } from "@/components/week/WeekLink";
 
 import "./globals.css";
 
@@ -34,12 +35,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Image src="/logo-light.png" alt="Breaking Bread" width={939} height={772} preload className="h-16 w-auto sm:h-20" />
             </Link>
             <HeaderTagline />
-            <Link
-              href="/#my-favorites"
-              className="ml-auto shrink-0 rounded-lg px-3 py-2 font-bold text-accent-fg underline-offset-4 hover:underline"
-            >
-              My favorites
-            </Link>
+            <nav className="ml-auto flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
+              <WeekLink />
+              <Link
+                href="/#my-favorites"
+                className="shrink-0 rounded-lg px-3 py-2 font-bold text-accent-fg underline-offset-4 hover:underline"
+              >
+                My favorites
+              </Link>
+            </nav>
           </div>
         </header>
         <main className="flex w-full flex-1 flex-col pt-6">{children}</main>

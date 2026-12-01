@@ -227,3 +227,55 @@ class PlanRequest(BaseModel):
 
 class ScaleStepsRequest(BaseModel):
     servings: int = Field(ge=1, le=MAX_SERVINGS)
+
+
+# --- Meal prep: several recipes, one grocery list (docs/decisions.md #17) ------
+
+
+MAX_WEEK_RECIPES = 10
+
+
+class WeekRecipeRequest(BaseModel):
+    key: str = Field(description="Shared recipe key, e.g. tiktok:<id>")
+    servings: int | None = Field(default=None, ge=1, le=MAX_SERVINGS)
+
+
+class WeekRequest(BaseModel):
+    zip_code: str = Field(pattern=r"^\d{5}$")
+    recipes: list[WeekRecipeRequest] = Field(min_length=1, max_length=MAX_WEEK_RECIPES)
+    owned: list[str] = Field(default=[], description="WeekIngredient ids the user already has")
+
+
+class WeekRecipe(BaseModel):
+    key: str
+    title: str
+    source_url: str
+    servings: int
+    per_meal: float = Field(description="Approximate cost of one serving")
+
+
+class WeekIngredient(BaseModel):
+    id: str = Field(description="Same ingredient across recipes shares one id")
+    name: str
+    recipes: list[str] = Field(description="Titles of the recipes that use it")
+    staple: bool
+    owned: bool
+
+
+class WeekGroceryItem(BaseModel):
+    ingredient_id: str
+    name: str
+    product: Product
+    packages: int = Field(gt=0)
+    line_total: float
+    recipes: list[str]
+
+
+class WeekPlan(BaseModel):
+    zip_code: str
+    recipes: list[WeekRecipe]
+    ingredients: list[WeekIngredient]
+    grocery_list: list[WeekGroceryItem]
+    costs: Costs = Field(description="Trip for the whole week; per_meal is the average per serving")
+    total_servings: int
+    missing: list[str] = Field(default=[], description="Keys that couldn't be found (removed or never shared)")
