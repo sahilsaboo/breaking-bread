@@ -6,7 +6,6 @@ import { api, ApiError, type CookAlong } from "@/lib/api";
 import { cookAlongUrl, forgetSeat, REACTIONS, saveName, savedName, saveSeat, seatFor } from "@/lib/cookalong";
 
 const POLL_MS = 3000;
-const REACTION_SHOWS_MS = 60_000;
 
 /** "Cook with friends": start a room for this recipe and get a link to share. */
 export function StartCookAlong({
@@ -96,7 +95,6 @@ export function CookAlongStrip({
   const [room, setRoom] = useState<CookAlong | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
 
   // Check in now and every few seconds, with your step; without a seat, just watch.
   useEffect(() => {
@@ -107,7 +105,6 @@ export function CookAlongStrip({
         if (!cancelled) {
           setRoom(next);
           setError(null);
-          setNow(Date.now());
         }
       } catch (err) {
         if (cancelled) return;
@@ -131,7 +128,6 @@ export function CookAlongStrip({
     if (!memberId) return;
     try {
       setRoom(await api.checkIn(code, memberId, { step, done, reaction }));
-      setNow(Date.now());
     } catch {
       // The next check-in will catch up.
     }
@@ -176,7 +172,6 @@ export function CookAlongStrip({
 
       <ul className="flex flex-wrap gap-2" aria-label="Who's cooking">
         {room.members.map((m) => {
-          const recent = m.reaction && m.reaction_at && now - new Date(m.reaction_at).getTime() < REACTION_SHOWS_MS;
           const you = m.id === memberId;
           return (
             <li
@@ -188,7 +183,8 @@ export function CookAlongStrip({
               <span className={`size-2 rounded-full ${m.online ? "bg-success" : "bg-border"}`} aria-hidden />
               <span className="font-bold">{you ? `${m.name} (you)` : m.name}</span>
               <span className="text-muted">{m.done ? "finished" : `step ${m.step}`}</span>
-              {recent && (
+              {/* The backend only sends reactions from the last minute. */}
+              {m.reaction && (
                 <span className={`rounded-full px-2 text-xs font-bold ${m.reaction === "help" ? "bg-warn-soft text-warn" : "bg-sorbet-soft text-sorbet-ink"}`}>
                   {REACTIONS[m.reaction!]}
                 </span>

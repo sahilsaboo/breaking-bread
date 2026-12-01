@@ -312,7 +312,7 @@ class CookAlongMember(BaseModel):
     name: str
     step: int = Field(description="1-based step this person is on")
     done: bool
-    reaction: Reaction | None = None
+    reaction: Reaction | None = Field(default=None, description="Only while recent (the last minute)")
     reaction_at: str | None = None
     online: bool = Field(description="Checked in within the last 30 seconds")
 

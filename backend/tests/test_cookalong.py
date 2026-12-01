@@ -43,6 +43,16 @@ def test_people_who_stop_checking_in_show_offline(fakes, db):  # noqa: F811
     assert client.get(f"/api/cookalongs/{seat['room']['code']}").json()["members"][0]["online"] is False
 
 
+def test_reactions_clear_after_a_minute(fakes, db):  # noqa: F811
+    run(Store())
+    client = TestClient(app)
+    seat = start(client).json()
+    code, me = seat["room"]["code"], seat["member_id"]
+    assert client.patch(f"/api/cookalongs/{code}/members/{me}", json={"reaction": "nice"}).json()["members"][0]["reaction"] == "nice"
+    db.tables["cookalong_members"][0]["reaction_at"] = (datetime.now(UTC) - timedelta(minutes=2)).isoformat()
+    assert client.get(f"/api/cookalongs/{code}").json()["members"][0]["reaction"] is None
+
+
 def test_bad_codes_names_and_ended_rooms(fakes, db):  # noqa: F811
     run(Store())
     client = TestClient(app)

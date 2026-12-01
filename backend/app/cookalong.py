@@ -20,6 +20,7 @@ from app.models import CookAlong, CookAlongMember, CookAlongSeat, CookAlongUpdat
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L: easy to read aloud
 MAX_MEMBERS = 12
 ONLINE_SECONDS = 30
+REACTION_SECONDS = 60  # a reaction shows for a minute, then clears
 
 
 class Rejected(Exception):
@@ -69,6 +70,7 @@ def room(code: str) -> CookAlong:
         "GET", "cookalong_members", params={"code": f"eq.{code}", "select": "*", "order": "joined_at.asc"}
     ) or []
     cutoff = _now() - timedelta(seconds=ONLINE_SECONDS)
+    fresh = _now() - timedelta(seconds=REACTION_SECONDS)
     return CookAlong(
         code=code,
         recipe_key=r["recipe_key"],
@@ -82,8 +84,9 @@ def room(code: str) -> CookAlong:
                 name=m["name"],
                 step=m["step"],
                 done=m["done"],
-                reaction=m.get("reaction"),
-                reaction_at=m.get("reaction_at"),
+                # Only recent reactions, so browsers don't need their own clock to hide old ones.
+                reaction=m.get("reaction") if m.get("reaction_at") and _parse(m["reaction_at"]) >= fresh else None,
+                reaction_at=m.get("reaction_at") if m.get("reaction_at") and _parse(m["reaction_at"]) >= fresh else None,
                 online=_parse(m["last_seen_at"]) >= cutoff,
             )
             for m in members

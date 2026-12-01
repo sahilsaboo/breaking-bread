@@ -1165,7 +1165,8 @@
                 "type": "null"
               }
             ],
-            "title": "Reaction"
+            "title": "Reaction",
+            "description": "Only while recent (the last minute)"
           },
           "reaction_at": {
             "anyOf": [

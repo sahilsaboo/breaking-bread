@@ -461,7 +461,10 @@ export interface components {
             step: number;
             /** Done */
             done: boolean;
-            /** Reaction */
+            /**
+             * Reaction
+             * @description Only while recent (the last minute)
+             */
             reaction?: ("done" | "help" | "nice") | null;
             /** Reaction At */
             reaction_at?: string | null;
