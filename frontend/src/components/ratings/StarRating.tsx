@@ -66,10 +66,11 @@ export function StarRating({ recipeKey }: { recipeKey: string }) {
             onFocus={() => setHover(n)}
             onBlur={() => setHover(null)}
             className={`grid size-11 place-items-center rounded-full text-3xl leading-none transition-colors hover:bg-sorbet-soft ${
-              n <= shown ? "text-sorbet" : "text-border"
+              n <= shown ? "text-sorbet" : "text-muted"
             }`}
           >
-            ★
+            {/* Filled orange vs outlined gray, so chosen and unchosen differ in shape as well as color. */}
+            {n <= shown ? "★" : "☆"}
           </button>
         ))}
       </div>
