@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, type SearchResult, type SharedRecipe } from "@/lib/api";
 
 import { Spinner } from "../Spinner";
+import { DishOfTheWeek } from "../ratings/DishOfTheWeek";
 import { RecipeList } from "./RecipeList";
 
 const IDEAS = ["Cheap and filling", "High protein", "Cozy comfort food", "Quick, under 20 minutes"];
@@ -133,6 +134,7 @@ export function ReadyRecipes() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
+          <DishOfTheWeek />
           <h3 className="font-bold">Popular recipes</h3>
           <RecipeList recipes={recipes} label="Popular recipes" />
         </div>

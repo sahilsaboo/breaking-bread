@@ -10,6 +10,7 @@ import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustr
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 
 import { RecipeComments } from "../comments/RecipeComments";
+import { StarRating } from "../ratings/StarRating";
 import { CookAlongStrip, StartCookAlong } from "./CookAlong";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
@@ -382,6 +383,7 @@ function FinishedCard({
       <MonoIllustration name="party-popper" size={96} tint="bg-accent-soft" />
       <h1 className="text-3xl font-extrabold tracking-tight">You cooked it!</h1>
       <p className="text-muted">Enjoy your meal. Put leftovers in the fridge within 2 hours.</p>
+      {recipeKey && <StarRating recipeKey={recipeKey} />}
       {/* Right after cooking is when people know whether they'd make it again. Pasted text has no key. */}
       {recipeKey && (
         <div className="w-full rounded-2xl bg-sorbet-soft px-4 py-4">

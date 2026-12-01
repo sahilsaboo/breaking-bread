@@ -21,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": []}
         self.calls = 0
         self.down = False
 
@@ -36,6 +36,8 @@ class FakeSupabase:
             if op == "ilike" and str(cell).lower() != value.lower():
                 return False
             if op == "gt" and not (cell > (int(value) if isinstance(cell, int) else value)):
+                return False
+            if op == "gte" and not (cell >= (int(value) if isinstance(cell, int) else value)):
                 return False
             if op == "in" and str(cell) not in [v.strip('"') for v in value.strip("()").split(",")]:
                 return False
@@ -72,7 +74,7 @@ class FakeSupabase:
             return [self._select(r, params.get("select")) for r in found]
         if method == "POST":
             pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
-                  "cookalongs": ("code",), "cookalong_members": ("id",)}[table]
+                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key")}[table]
             new = dict(json)
             now = datetime.now(UTC)
             if table == "cookalongs":

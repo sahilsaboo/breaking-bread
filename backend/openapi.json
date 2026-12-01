@@ -197,6 +197,33 @@
         }
       }
     },
+    "/api/recipes/dish-of-the-week": {
+      "get": {
+        "summary": "Dish Of The Week",
+        "description": "The best-rated recipe from ratings given since Monday (US Eastern), or null\nif nobody has rated anything this week or the shared database is off.",
+        "operationId": "dish_of_the_week_api_recipes_dish_of_the_week_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DishOfTheWeek"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Dish Of The Week Api Recipes Dish Of The Week Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes/shared/{key}": {
       "get": {
         "summary": "Shared Recipe",
@@ -794,6 +821,111 @@
         }
       }
     },
+    "/api/devices/{device_id}/ratings/{recipe_key}": {
+      "put": {
+        "summary": "Rate Recipe",
+        "description": "Rate a recipe 1-5 stars after cooking it; rating again replaces the old one.",
+        "operationId": "rate_recipe_api_devices__device_id__ratings__recipe_key__put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "recipe_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRating"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "My Rating",
+        "operationId": "my_rating_api_devices__device_id__ratings__recipe_key__get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "recipe_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRating"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -1361,6 +1493,36 @@
         ],
         "title": "Device"
       },
+      "DishOfTheWeek": {
+        "properties": {
+          "recipe": {
+            "$ref": "#/components/schemas/SharedRecipe"
+          },
+          "average": {
+            "type": "number",
+            "title": "Average",
+            "description": "Average stars from ratings given this week, 1 decimal"
+          },
+          "ratings": {
+            "type": "integer",
+            "title": "Ratings",
+            "description": "How many ratings it got this week"
+          },
+          "week_start": {
+            "type": "string",
+            "title": "Week Start",
+            "description": "Monday 00:00 US Eastern, ISO 8601"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe",
+          "average",
+          "ratings",
+          "week_start"
+        ],
+        "title": "DishOfTheWeek"
+      },
       "FavoriteState": {
         "properties": {
           "recipe_key": {
@@ -1776,6 +1938,32 @@
         "title": "MealPlan",
         "description": "Output of planning: the full results page for one recipe."
       },
+      "MyRating": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "stars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stars",
+            "description": "This browser's rating, or null if it hasn't rated the recipe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key",
+          "stars"
+        ],
+        "title": "MyRating"
+      },
       "NewComment": {
         "properties": {
           "recipe_key": {
@@ -1925,6 +2113,21 @@
           "price_type"
         ],
         "title": "Product"
+      },
+      "RatingRequest": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stars"
+        ],
+        "title": "RatingRequest"
       },
       "Recipe": {
         "properties": {

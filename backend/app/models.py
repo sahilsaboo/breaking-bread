@@ -348,3 +348,22 @@ class CookAlongSeat(BaseModel):
 class CookAlongUpdate(BaseModel):
     step: int | None = Field(default=None, ge=1, le=201, description="Move everyone's screen to this step")
     reaction: Reaction | None = None
+
+
+# --- Ratings and Dish of the week (docs/decisions.md #21) -----------------------
+
+
+class RatingRequest(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+class MyRating(BaseModel):
+    recipe_key: str
+    stars: int | None = Field(description="This browser's rating, or null if it hasn't rated the recipe")
+
+
+class DishOfTheWeek(BaseModel):
+    recipe: SharedRecipe
+    average: float = Field(description="Average stars from ratings given this week, 1 decimal")
+    ratings: int = Field(description="How many ratings it got this week")
+    week_start: str = Field(description="Monday 00:00 US Eastern, ISO 8601")
