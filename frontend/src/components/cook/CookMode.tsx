@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { api, ApiError, type Ingredient, type MealPlan, type Step, type StepTip } from "@/lib/api";
-import { savedDevice } from "@/lib/device";
+import { api, ApiError, type Ingredient, type Leftovers, type MealPlan, type Step, type StepTip } from "@/lib/api";
+import { ensureDevice, saveDevice, savedDevice } from "@/lib/device";
 import { formatDuration } from "@/lib/format";
 import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustrations";
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
@@ -18,6 +18,7 @@ import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
 import { Illustration, MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
+import { LeftoversCard } from "../RecipeFacts";
 import { TermText } from "../results/TermText";
 import { TimerControl } from "./TimerControl";
 import { useStepTimers } from "./useStepTimers";
@@ -255,7 +256,14 @@ export function CookMode({
 
         <section aria-live="polite">
           {done ? (
-            <FinishedCard onRestart={() => goTo(0)} backToPlan={backToPlan} recipeKey={plan.recipe_key ?? null} title={plan.title} />
+            <FinishedCard
+              onRestart={() => goTo(0)}
+              backToPlan={backToPlan}
+              recipeKey={plan.recipe_key ?? null}
+              title={plan.title}
+              servings={plan.servings.value}
+              leftovers={plan.leftovers}
+            />
           ) : (
             <StepCard
               key={step.order}
@@ -396,23 +404,68 @@ function Callout({
   );
 }
 
+/** Adds this cook to the browser's cooking history (docs/decisions.md #23), once per visit to
+    the finished screen; the backend also ignores a repeat of the same recipe within a few hours. */
+function useRecordCook(recipeKey: string | null, servings: number): "saved" | "failed" | null {
+  const [state, setState] = useState<"saved" | "failed" | null>(null);
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!recipeKey || recorded.current) return;
+    recorded.current = true;
+    const body = { recipe_key: recipeKey, servings };
+    (async () => {
+      try {
+        let device = await ensureDevice();
+        await api.recordCook(device.device_id, body).catch(async (err) => {
+          // The stored device was cleaned up on the server: start a fresh one.
+          if (err instanceof ApiError && err.status === 404 && err.message === "Unknown device.") {
+            saveDevice(null);
+            device = await ensureDevice();
+            return api.recordCook(device.device_id, body);
+          }
+          throw err;
+        });
+        setState("saved");
+      } catch {
+        setState("failed"); // History is extra; the finished screen works without it.
+      }
+    })();
+  }, [recipeKey, servings]);
+  return state;
+}
+
 function FinishedCard({
   onRestart,
   backToPlan,
   recipeKey,
   title,
+  servings,
+  leftovers,
 }: {
   onRestart: () => void;
   backToPlan: string;
   recipeKey: string | null;
   title: string;
+  servings: number;
+  leftovers: Leftovers | null | undefined;
 }) {
+  const history = useRecordCook(recipeKey, servings);
   return (
     <article className="card flex motion-safe:animate-step-in flex-col items-center gap-4 p-8 text-center">
       <MonoIllustration name="party-popper" size={96} tint="bg-accent-soft" />
       <h1 className="text-3xl font-extrabold tracking-tight">You cooked it!</h1>
-      <p className="text-muted">Enjoy your meal. Put leftovers in the fridge within 2 hours.</p>
+      <p className="text-muted">Enjoy your meal.</p>
+      {history === "saved" && (
+        <p className="text-sm text-muted">
+          Added to your{" "}
+          <Link href="/history" className="font-semibold text-accent-ink underline underline-offset-4">
+            cooking history
+          </Link>
+          .
+        </p>
+      )}
       {recipeKey && <StarRating recipeKey={recipeKey} />}
+      <LeftoversCard leftovers={leftovers} />
       {/* Right after cooking is when people know whether they'd make it again. Pasted text has no key. */}
       {recipeKey && (
         <div className="w-full rounded-2xl bg-sorbet-soft px-4 py-4">

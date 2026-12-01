@@ -21,9 +21,11 @@ import {
 
 import { Illustration, MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
+import { CardFacts } from "../RecipeFacts";
 import { Spinner } from "../Spinner";
 
-type Pickable = Pick<SharedRecipe, "key" | "title" | "source_url"> & { thumbnail_url?: string | null };
+type Pickable = Pick<SharedRecipe, "key" | "title" | "source_url"> &
+  Partial<Pick<SharedRecipe, "total_minutes" | "diet_tags">> & { thumbnail_url?: string | null };
 
 /**
  * Meal prep (docs/decisions.md #17): pick several meals from your favorites
@@ -352,6 +354,7 @@ function PickGrid({
                 {/* Padding on a wrapper: on the clamped element itself, a cut-off line shows through the padding. */}
                 <span className="block p-3">
                   <span className="line-clamp-3 text-sm leading-snug font-bold sm:text-base">{r.title}</span>
+                  <CardFacts minutes={r.total_minutes} tags={r.diet_tags} className="mt-1.5" />
                 </span>
               </button>
             </li>

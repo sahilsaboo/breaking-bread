@@ -10,6 +10,7 @@ used for lookups yet.
 
 from app.costs import compute_costs, packages_needed, to_cents
 from app.models import GroceryItem, Ingredient, Macros, MealPlan, Servings
+from app.pipeline.facts import diet_tags
 from app.pipeline.result import Extraction
 
 
@@ -86,4 +87,9 @@ def build_plan(
         steps_version=extraction.steps_version,
         steps_servings=original,
         recipe_key=extraction.key,
+        # Time is for the video's serving count; it isn't scaled.
+        total_minutes=extraction.facts.total_minutes if extraction.facts else None,
+        hands_on_minutes=extraction.facts.hands_on_minutes if extraction.facts else None,
+        diet_tags=diet_tags(extraction.facts, extraction.macros_total, original),
+        leftovers=extraction.facts.leftovers if extraction.facts else None,
     )

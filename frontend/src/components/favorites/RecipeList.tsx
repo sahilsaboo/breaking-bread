@@ -7,6 +7,7 @@ import { savedCountLabel } from "@/lib/format";
 import { useOpenRecipe } from "@/lib/useOpenRecipe";
 
 import { MonoIllustration } from "../Illustration";
+import { CardFacts } from "../RecipeFacts";
 import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
@@ -42,6 +43,7 @@ export function RecipeList({
                 <span className="min-w-0">
                   <span className="block font-bold text-balance">{r.title}</span>
                   {r.creator && <span className="block truncate text-sm text-muted">@{r.creator}</span>}
+                  <CardFacts minutes={r.total_minutes} tags={r.diet_tags} className="mt-1" />
                   {r.reason && <span className="mt-1 block text-sm font-semibold text-sorbet-ink">{r.reason}</span>}
                 </span>
                 <span className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}>

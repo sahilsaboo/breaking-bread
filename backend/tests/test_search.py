@@ -31,7 +31,8 @@ def test_catalog_summaries_carry_cost_and_protein(fakes, db, monkeypatch):  # no
     (item,) = search.catalog()
     assert item["key"] == KEY
     assert item["cost_per_serving_usd"] > 0
-    assert {"protein_g_per_serving", "timed_minutes", "ingredients"} <= set(item)
+    # Estimated minutes start to finish once a recipe has them (timed_minutes is only the fallback).
+    assert {"protein_g_per_serving", "total_minutes", "diet_tags", "ingredients"} <= set(item)
 
 
 def test_claude_matches_are_checked_against_the_catalog(fakes, db, monkeypatch):  # noqa: F811

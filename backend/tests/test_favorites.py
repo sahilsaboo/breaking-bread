@@ -21,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": [], "cooks": []}
         self.calls = 0
         self.down = False
 
@@ -43,6 +43,16 @@ class FakeSupabase:
                 return False
         return True
 
+    @staticmethod
+    def _field(row, field):
+        """(name, value) for `col` or a JSON path like `alias:data->facts`."""
+        name, _, path = field.rpartition(":") if ":" in field else (field, "", field)
+        keys = path.split("->")
+        value = row.get(keys[0])
+        for k in keys[1:]:
+            value = value.get(k) if isinstance(value, dict) else None
+        return (name or keys[-1]), copy.deepcopy(value)
+
     def _select(self, row, select):
         if not select or select == "*":
             return copy.deepcopy(row)
@@ -50,11 +60,12 @@ class FakeSupabase:
         for part in select.replace(")", "").split(","):
             if "(" in part:
                 table, first = part.split("(")
-                ref = next(r for r in self.tables[table] if r["key"] == row["recipe_key"])
+                ref = next((r for r in self.tables[table] if r["key"] == row["recipe_key"]), None)
                 fields = [first] + select.split("(")[1].rstrip(")").split(",")[1:]
-                out[table] = {f: ref.get(f) for f in fields}
+                out[table] = dict(self._field(ref, f) for f in fields) if ref else None
                 break
-            out[part] = row.get(part)
+            name, value = self._field(row, part)
+            out[name] = value
         return out
 
     def request(self, method, table, *, params=None, json=None, prefer=None):
@@ -74,7 +85,7 @@ class FakeSupabase:
             return [self._select(r, params.get("select")) for r in found]
         if method == "POST":
             pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
-                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",)}[table]
+                  "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",), "cooks": ("id",)}[table]
             new = dict(json)
             now = datetime.now(UTC)
             if table == "cookalongs":
@@ -91,6 +102,9 @@ class FakeSupabase:
             if table == "step_tips":
                 new.setdefault("id", f"30000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("created_at", f"{now.isoformat()}{len(rows):04d}")
+            if table == "cooks":
+                new.setdefault("id", f"40000000-0000-4000-8000-{len(rows):012d}")
+                new.setdefault("cooked_at", f"{now.isoformat()}{len(rows):04d}")
             if table == "comments":
                 new.setdefault("id", f"10000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("created_at", datetime.now(UTC).isoformat())
@@ -99,7 +113,7 @@ class FakeSupabase:
             if table == "recipes":
                 new.setdefault("favorite_count", 0)
             # Like Postgres via PostgREST: constraint violations are 409s.
-            if table == "favorites":
+            if table in ("favorites", "cooks"):
                 for col, ref_table, ref_col in (("device_id", "devices", "id"), ("recipe_key", "recipes", "key")):
                     if not any(r[ref_col] == new[col] for r in self.tables[ref_table]):
                         body = f'{{"code":"23503","details":"Key ({col})=({new[col]}) is not present in table \\"{ref_table}\\"."}}'

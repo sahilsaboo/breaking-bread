@@ -109,7 +109,7 @@
     "/api/recipes/popular": {
       "get": {
         "summary": "Popular Recipes",
-        "description": "Recipes anyone can open instantly, most saved first, for the landing\npage. Empty if the shared database is off.",
+        "description": "Recipes anyone can open instantly, most saved first, for the landing\npage. Repeat `filter` to keep only recipes that fit every one (diet tags, or\n\"quick\" for about 30 minutes or less). Empty if the shared database is off.",
         "operationId": "popular_recipes_api_recipes_popular_get",
         "parameters": [
           {
@@ -120,6 +120,27 @@
               "type": "integer",
               "default": 12,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "vegetarian",
+                  "vegan",
+                  "gluten_free",
+                  "dairy_free",
+                  "high_protein",
+                  "quick"
+                ],
+                "type": "string"
+              },
+              "default": [],
+              "title": "Filter"
             }
           }
         ],
@@ -1086,6 +1107,139 @@
         }
       }
     },
+    "/api/devices/{device_id}/cooks": {
+      "post": {
+        "summary": "Record Cook",
+        "description": "Record that this browser cooked a shared recipe (on \"You cooked it!\").\nFinishing the same recipe again within a few hours returns the earlier entry.",
+        "operationId": "record_cook_api_devices__device_id__cooks_post",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCook"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List Cooks",
+        "description": "Dishes this browser cooked, newest first, with its star rating of each.",
+        "operationId": "list_cooks_api_devices__device_id__cooks_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CookEntry"
+                  },
+                  "title": "Response List Cooks Api Devices  Device Id  Cooks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/cooks/{cook_id}": {
+      "delete": {
+        "summary": "Delete Cook",
+        "operationId": "delete_cook_api_devices__device_id__cooks__cook_id__delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "cook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cook Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -1554,6 +1708,51 @@
         "type": "object",
         "title": "CookAlongUpdate"
       },
+      "CookEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/SharedRecipe"
+          },
+          "cooked_at": {
+            "type": "string",
+            "title": "Cooked At"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings"
+          },
+          "stars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stars",
+            "description": "This browser's rating of the recipe, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "recipe",
+          "cooked_at"
+        ],
+        "title": "CookEntry"
+      },
       "Costs": {
         "properties": {
           "trip_total": {
@@ -1961,6 +2160,54 @@
         ],
         "title": "JoinCookAlong"
       },
+      "Leftovers": {
+        "properties": {
+          "fridge_days": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Fridge Days",
+            "description": "Days it keeps in a sealed container in the fridge; 0 = eat it fresh"
+          },
+          "freezer_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freezer Months",
+            "description": "None when it doesn't freeze well"
+          },
+          "reheat": {
+            "type": "string",
+            "title": "Reheat",
+            "description": "How to reheat it, microwave first"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip",
+            "description": "One storage tip for this dish, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fridge_days",
+          "reheat"
+        ],
+        "title": "Leftovers"
+      },
       "Macros": {
         "properties": {
           "calories": {
@@ -2084,6 +2331,57 @@
             ],
             "title": "Recipe Key",
             "description": "Shared-database key for favorites (tiktok:<id>); None for pasted text"
+          },
+          "total_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Minutes",
+            "description": "Estimated minutes start to finish for the video's servings; None until estimated"
+          },
+          "hands_on_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hands On Minutes",
+            "description": "Estimated minutes of active work"
+          },
+          "diet_tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "vegetarian",
+                "vegan",
+                "gluten_free",
+                "dairy_free",
+                "high_protein"
+              ]
+            },
+            "type": "array",
+            "title": "Diet Tags",
+            "description": "Estimated; high_protein means >= 25 g protein per serving",
+            "default": []
+          },
+          "leftovers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Leftovers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long leftovers keep and how to reheat them"
           }
         },
         "type": "object",
@@ -2161,6 +2459,33 @@
           "body"
         ],
         "title": "NewComment"
+      },
+      "NewCook": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings",
+            "description": "How many servings they cooked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key"
+        ],
+        "title": "NewCook"
       },
       "NewCookAlong": {
         "properties": {
@@ -2465,6 +2790,34 @@
             "title": "Thumbnail Url",
             "description": "The video's cover picture, when stored"
           },
+          "total_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Minutes",
+            "description": "Estimated minutes start to finish"
+          },
+          "diet_tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "vegetarian",
+                "vegan",
+                "gluten_free",
+                "dairy_free",
+                "high_protein"
+              ]
+            },
+            "type": "array",
+            "title": "Diet Tags",
+            "description": "Estimated diet tags",
+            "default": []
+          },
           "reason": {
             "type": "string",
             "title": "Reason"
@@ -2540,6 +2893,34 @@
             ],
             "title": "Thumbnail Url",
             "description": "The video's cover picture, when stored"
+          },
+          "total_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Minutes",
+            "description": "Estimated minutes start to finish"
+          },
+          "diet_tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "vegetarian",
+                "vegan",
+                "gluten_free",
+                "dairy_free",
+                "high_protein"
+              ]
+            },
+            "type": "array",
+            "title": "Diet Tags",
+            "description": "Estimated diet tags",
+            "default": []
           }
         },
         "type": "object",

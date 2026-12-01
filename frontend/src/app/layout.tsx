@@ -38,9 +38,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Image src="/logo-light.png" alt="Breaking Bread" width={939} height={772} preload className="h-16 w-auto sm:h-20" />
             </Link>
             <HeaderTagline />
-            {/* My week, and the rarely needed sync code as a dropdown. */}
+            {/* My week, cooking history, and the rarely needed sync code as a dropdown. */}
             <nav className="col-start-3 row-start-1 flex flex-col items-end justify-self-end whitespace-nowrap sm:flex-row sm:items-center">
               <WeekLink />
+              <Link
+                href="/history"
+                className="shrink-0 rounded-lg px-3 py-2 text-sm font-bold text-accent-fg underline-offset-4 hover:underline sm:text-base"
+              >
+                History
+              </Link>
               <SyncMenu />
             </nav>
           </div>

@@ -40,6 +40,8 @@ const MONO_NAMES = [
   // Step callouts, timers, and the finished screen
   "magnifying-glass-tilted-left", "thermometer", "spoon", "timer-clock",
   "check-mark-button", "party-popper",
+  // Leftovers on the finished screen, and cooking history
+  "takeout-box", "spiral-calendar",
   // Results page headings and messages
   "sparkles",
 ];

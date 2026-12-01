@@ -30,7 +30,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from app.adapters import supabase
-from app.models import Macros, Product, Recipe, Step
+from app.models import Macros, Product, Recipe, RecipeFacts, Step
 from app.pipeline.result import Extraction
 
 log = logging.getLogger(__name__)
@@ -102,6 +102,7 @@ def _dump(e: Extraction, **extra: object) -> str:
             "steps": [s.model_dump(mode="json") for s in e.steps],
             "products": {k: p.model_dump(mode="json") for k, p in e.products.items()},
             "macros_total": e.macros_total.model_dump(mode="json"),
+            **({"facts": e.facts.model_dump(mode="json")} if e.facts else {}),
         },
         ensure_ascii=False,
     )
@@ -117,7 +118,19 @@ def _load(data: str, recipe_id: str) -> Extraction:
         macros_total=Macros.model_validate(d["macros_total"]),
         # Saved before steps were versioned: the original grouped steps.
         steps_version=d.get("steps_version", 1),
+        facts=_load_facts(d.get("facts")),
     )
+
+
+def _load_facts(raw: dict | None) -> RecipeFacts | None:
+    if not raw:
+        return None
+    try:
+        return RecipeFacts.model_validate(raw)
+    except ValueError as e:
+        # Stored by an older facts schema; the startup backfill writes new ones.
+        log.warning("Ignoring unreadable recipe facts: %s", e)
+        return None
 
 
 def shareable(key: str) -> bool:
@@ -182,6 +195,9 @@ def get(key: str, *, recipe_id: str) -> Extraction | None:
             # The backend upgraded the shared row's steps (app/step_upgrade.py)
             # but the committed fixture is older: serve the newer steps.
             hit = replace(hit, steps=shared.steps, steps_version=shared.steps_version)
+        if shared is not None and shared.facts and (hit.facts is None or shared.facts.version > hit.facts.version):
+            # Same for time, diet, and leftovers (app/facts_backfill.py).
+            hit = replace(hit, facts=shared.facts)
     if hit is None and shareable(key) and supabase.configured():
         hit = _shared_get(key, recipe_id)
     if hit is None:

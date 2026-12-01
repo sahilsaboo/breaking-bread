@@ -1,13 +1,14 @@
 """Link validation and recipe extraction.
 
-Real pipeline (docs/technical-spec.md), three Claude calls per new video:
+Real pipeline (docs/technical-spec.md), four Claude calls per new video:
   cache     a link or text someone already processed returns the stored result (no cost)
   metadata  read the caption with yt-dlp (no download)
   audio     always (except very long videos): download and transcribe. The transcript
             times drive cook mode's step-by-step video clips
   merge     one call structures the recipe from caption + transcript together
             (ingredients, amounts, servings said out loud); then, in parallel, one
-            call writes beginner steps and one estimates prices/macros
+            call writes beginner steps (followed by a small one for time, diet tags,
+            and leftovers, which reads the steps) and one estimates prices/macros
 The frame stage (Claude vision on sampled frames) isn't built yet.
 
 Without an Anthropic API key, or with PIPELINE_MODE=stub, every link returns
@@ -26,8 +27,8 @@ from urllib.parse import urlparse
 
 from app import cache, thumbnails
 from app.adapters import claude, frames, transcribe, video
-from app.models import Macros, Product, Recipe, Stage, Step
-from app.pipeline import estimates, guidance, structure
+from app.models import Macros, Product, Recipe, RecipeFacts, Stage, Step
+from app.pipeline import estimates, facts, guidance, structure
 from app.pipeline.fixtures import sample
 from app.pipeline.result import Extraction
 
@@ -120,6 +121,7 @@ def stub_extraction(*, recipe_id: str, url: str | None, text: str | None) -> Ext
         steps=[Step.model_validate(s) for s in data["steps"]],
         products=products,
         macros_total=Macros(**total, approximate=approximate),
+        facts=RecipeFacts.model_validate(data["facts"]),
     )
 
 
@@ -134,22 +136,22 @@ def _finish(
     pasted: str | None = None,
     video_duration: float | None = None,
 ) -> Extraction:
-    """Merge stage: steps and estimates don't depend on each other, so run them together."""
+    """Merge stage: steps and estimates don't depend on each other, so run them together.
+    Time, diet, and leftovers read the steps, so that call follows the steps."""
+
+    def steps_then_facts() -> tuple[list[Step], RecipeFacts | None]:
+        steps = guidance.write_steps(
+            recipe, caption=caption, segments=segments, pasted=pasted, video_duration=video_duration
+        )
+        return steps, facts.try_write_facts(recipe, steps)
+
     with ThreadPoolExecutor(max_workers=2) as pool:
         # Run each call in a copy of this context so its token usage is counted for this job.
-        steps_future = pool.submit(
-            contextvars.copy_context().run,
-            guidance.write_steps,
-            recipe,
-            caption=caption,
-            segments=segments,
-            pasted=pasted,
-            video_duration=video_duration,
-        )
+        steps_future = pool.submit(contextvars.copy_context().run, steps_then_facts)
         estimates_future = pool.submit(contextvars.copy_context().run, estimates.estimate, recipe)
-        steps = steps_future.result()
+        steps, recipe_facts = steps_future.result()
         products, macros = estimates_future.result()
-    return Extraction(recipe=recipe, steps=steps, products=products, macros_total=macros)
+    return Extraction(recipe=recipe, steps=steps, products=products, macros_total=macros, facts=recipe_facts)
 
 
 def _transcribe_video(url: str) -> tuple[list[transcribe.Segment], list[bytes]]:
