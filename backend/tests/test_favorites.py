@@ -279,3 +279,12 @@ def test_popular_sorts_by_saves(fakes, db):  # noqa: F811
     popular = client.get("/api/recipes/popular").json()
     assert [(r["key"], r["favorite_count"]) for r in popular] == [("tiktok:456", 3), (KEY, 1), ("tiktok:789", 0)]
     assert popular[0]["source_url"]
+
+
+def test_share_links_find_a_recipe_by_video_key(fakes, db):  # noqa: F811
+    run(Store())
+    client = TestClient(app)
+    r = client.get(f"/api/recipes/shared/{KEY}")
+    assert r.status_code == 200
+    assert r.json()["key"] == KEY and r.json()["source_url"]
+    assert client.get("/api/recipes/shared/tiktok:000").status_code == 404

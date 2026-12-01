@@ -151,6 +151,46 @@
         }
       }
     },
+    "/api/recipes/shared/{key}": {
+      "get": {
+        "summary": "Shared Recipe",
+        "description": "A shared recipe by video key (tiktok:<id>), for share links: open it by\nposting its `source_url` to /api/recipes, which loads instantly.",
+        "operationId": "shared_recipe_api_recipes_shared__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRecipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes/{recipe_id}": {
       "get": {
         "summary": "Get Recipe",

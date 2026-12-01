@@ -10,6 +10,7 @@ import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustr
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 
 import { FavoriteButton } from "../favorites/FavoriteButton";
+import { ShareButton } from "../ShareButton";
 import { Illustration, MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
 import { TermText } from "../results/TermText";
@@ -160,7 +161,7 @@ export function CookMode({
 
         <section aria-live="polite">
           {done ? (
-            <FinishedCard onRestart={() => goTo(0)} backToPlan={backToPlan} recipeKey={plan.recipe_key ?? null} />
+            <FinishedCard onRestart={() => goTo(0)} backToPlan={backToPlan} recipeKey={plan.recipe_key ?? null} title={plan.title} />
           ) : (
             <StepCard
               key={step.order}
@@ -290,10 +291,12 @@ function FinishedCard({
   onRestart,
   backToPlan,
   recipeKey,
+  title,
 }: {
   onRestart: () => void;
   backToPlan: string;
   recipeKey: string | null;
+  title: string;
 }) {
   return (
     <article className="card flex motion-safe:animate-step-in flex-col items-center gap-4 p-8 text-center">
@@ -305,6 +308,10 @@ function FinishedCard({
         <div className="w-full rounded-2xl bg-sorbet-soft px-4 py-4">
           <p className="font-bold">Want to make it again?</p>
           <FavoriteButton recipeKey={recipeKey} centered />
+          <p className="mt-4 font-bold">Know someone who&apos;d like it?</p>
+          <div className="mt-2">
+            <ShareButton recipeKey={recipeKey} title={title} centered />
+          </div>
         </div>
       )}
       <div className="flex flex-wrap justify-center gap-3">
