@@ -5,7 +5,7 @@ import { FavoritesPanel } from "@/components/favorites/FavoritesPanel";
 import { ReadyRecipes } from "@/components/favorites/ReadyRecipes";
 
 // The front door, one column across the full page width: start a new meal,
-// your favorites as a row of cards (hidden until you save one), then find a
+// your favorites as compact rows like Popular (hidden until you save one), then find a
 // recipe by mood or pick a popular one. The sync code is in the header menu.
 export default function Landing() {
   return (
