@@ -52,3 +52,9 @@ def test_missing_and_bad_input(fakes, db):  # noqa: F811
     assert week(client, [{"key": "tiktok:000"}]).status_code == 422
     assert week(client, [{"key": KEY}], owned=["not-an-ingredient"]).status_code == 422
     assert week(client, []).status_code == 422
+
+
+def test_week_without_a_zip(fakes, db):  # noqa: F811
+    run(Store())
+    r = TestClient(app).post("/api/week", json={"recipes": [{"key": KEY}]})
+    assert r.status_code == 200 and r.json()["zip_code"] is None

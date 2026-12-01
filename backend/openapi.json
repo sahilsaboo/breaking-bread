@@ -1270,8 +1270,16 @@
             "title": "Title"
           },
           "zip_code": {
-            "type": "string",
-            "title": "Zip Code"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code",
+            "description": "None means average US prices (the user skipped the ZIP)"
           },
           "servings": {
             "$ref": "#/components/schemas/Servings"
@@ -1379,9 +1387,17 @@
       "PlanRequest": {
         "properties": {
           "zip_code": {
-            "type": "string",
-            "pattern": "^\\d{5}$",
-            "title": "Zip Code"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code",
+            "description": "None when the user skips it: average US prices"
           },
           "owned_ingredient_ids": {
             "items": {
@@ -1407,9 +1423,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "zip_code"
-        ],
         "title": "PlanRequest"
       },
       "Product": {
@@ -1910,8 +1923,16 @@
       "WeekPlan": {
         "properties": {
           "zip_code": {
-            "type": "string",
-            "title": "Zip Code"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code",
+            "description": "None means average US prices (the user skipped the ZIP)"
           },
           "recipes": {
             "items": {
@@ -2027,9 +2048,17 @@
       "WeekRequest": {
         "properties": {
           "zip_code": {
-            "type": "string",
-            "pattern": "^\\d{5}$",
-            "title": "Zip Code"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code",
+            "description": "None when the user skips it: average US prices"
           },
           "recipes": {
             "items": {
@@ -2052,7 +2081,6 @@
         },
         "type": "object",
         "required": [
-          "zip_code",
           "recipes"
         ],
         "title": "WeekRequest"

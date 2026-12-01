@@ -45,6 +45,14 @@ export function LocationForm({ recipeId }: { recipeId: string }) {
       <button type="submit" className="btn-primary mt-2">
         Next: what do you already have?
       </button>
+      {/* An empty zip means average US prices (the backend gets zip_code: null). */}
+      <button
+        type="button"
+        onClick={() => router.push(`/recipes/${recipeId}/pantry?zip=`)}
+        className="self-center rounded-full px-4 py-2 text-sm font-semibold text-accent-ink underline underline-offset-4 hover:bg-accent-soft"
+      >
+        Skip, use average prices
+      </button>
     </form>
   );
 }

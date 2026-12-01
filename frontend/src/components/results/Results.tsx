@@ -37,7 +37,7 @@ export function Results({
   useEffect(() => {
     api
       .planRecipe(recipeId, {
-        zip_code: zip,
+        zip_code: zip || null,
         owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [],
         servings,
       })
@@ -81,7 +81,7 @@ export function Results({
       <header>
         <h1 className="text-3xl font-extrabold tracking-tight text-balance">{plan.title}</h1>
         <p className="mt-2 text-sm text-muted">
-          Prices near {plan.zip_code}
+          {plan.zip_code ? `Prices near ${plan.zip_code}` : "Average US prices"}
           {plan.source_url && (
             <>
               {" · "}
