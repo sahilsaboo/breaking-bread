@@ -66,70 +66,88 @@ export function Results({
 
   if (error) {
     return (
+      <div className="mx-auto max-w-3xl">
       <Notice tone="danger" title="We couldn't build your plan">
         {error}{" "}
         <Link href="/new" className="font-medium underline">
           Start over
         </Link>
       </Notice>
+      </div>
     );
   }
-  if (!plan) return <p className="text-muted">Building your grocery list…</p>;
+  if (!plan) return <p className="mx-auto max-w-3xl text-muted">Building your grocery list…</p>;
 
   return (
-    <div className="flex flex-col gap-10">
-      <header>
-        <h1 className="text-3xl font-extrabold tracking-tight text-balance">{plan.title}</h1>
-        <p className="mt-2 text-sm text-muted">
-          {plan.zip_code ? `Prices near ${plan.zip_code}` : "Estimated average prices"}
-          {plan.source_url && (
+    // Wide screens (#60): grocery list and cost on the left; the dish (title, servings,
+    // save/share/week, Start cooking, nutrition, tips) on the right, so nothing hides
+    // below a long list. Phones: one column. The column wrappers are `display: contents`
+    // there, so `order` sets the stacking: title, cost, list, nutrition, cook, tips.
+    <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-12">
+      <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:gap-10">
+        <div className="order-2 lg:order-none">
+          <CostSummary plan={plan} />
+        </div>
+        <div className="order-3 lg:order-none">
+          <GroceryList plan={plan} />
+        </div>
+      </div>
+
+      <div className="contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-10">
+        <header className="order-1 lg:order-none">
+          <h1 className="text-3xl font-extrabold tracking-tight text-balance">{plan.title}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {plan.zip_code ? `Prices near ${plan.zip_code}` : "Estimated average prices"}
+            {plan.source_url && (
+              <>
+                {" · "}
+                <a href={plan.source_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  Watch the original
+                </a>
+              </>
+            )}
+          </p>
+          <ServingsPicker
+            // The chosen size, not plan.servings: the plan lags while it reloads, so
+            // quick taps would all count up from the same old number.
+            value={servings ?? plan.original_servings}
+            original={plan.original_servings}
+            estimated={plan.servings.estimated}
+            onChange={changeServings}
+          />
+          {plan.recipe_key && (
             <>
-              {" · "}
-              <a href={plan.source_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                Watch the original
-              </a>
+              <FavoriteButton recipeKey={plan.recipe_key} />
+              <div className="mt-3">
+                <ShareButton recipeKey={plan.recipe_key} title={plan.title} />
+              </div>
+              {plan.source_url && (
+                <div className="mt-3">
+                  <AddToWeekButton
+                    recipeKey={plan.recipe_key}
+                    title={plan.title}
+                    sourceUrl={plan.source_url}
+                    servings={servings ?? plan.original_servings}
+                  />
+                </div>
+              )}
             </>
           )}
-        </p>
-        <ServingsPicker
-          // The chosen size, not plan.servings: the plan lags while it reloads, so
-          // quick taps would all count up from the same old number.
-          value={servings ?? plan.original_servings}
-          original={plan.original_servings}
-          estimated={plan.servings.estimated}
-          onChange={changeServings}
-        />
+        </header>
+        <div className="order-5 lg:order-none">
+          <CookCta steps={plan.steps} href={`/recipes/${recipeId}/cook?${query()}`} />
+        </div>
+        <div className="order-4 lg:order-none">
+          <MacrosPanel plan={plan} />
+        </div>
         {plan.recipe_key && (
-          <>
-            <FavoriteButton recipeKey={plan.recipe_key} />
-            <div className="mt-3">
-              <ShareButton recipeKey={plan.recipe_key} title={plan.title} />
-            </div>
-            {plan.source_url && (
-              <div className="mt-3">
-                <AddToWeekButton
-                  recipeKey={plan.recipe_key}
-                  title={plan.title}
-                  sourceUrl={plan.source_url}
-                  servings={servings ?? plan.original_servings}
-                />
-              </div>
-            )}
-          </>
+          <div className="order-6 lg:order-none">
+            <RecipeComments recipeKey={plan.recipe_key} />
+          </div>
         )}
-      </header>
+      </div>
 
-      <CostSummary plan={plan} />
-      <GroceryList plan={plan} />
-      <MacrosPanel plan={plan} />
-      <CookCta
-        steps={plan.steps}
-        href={`/recipes/${recipeId}/cook?${query()}`}
-      />
-
-      {plan.recipe_key && <RecipeComments recipeKey={plan.recipe_key} />}
-
-      <div className="flex flex-wrap gap-3 border-t border-border pt-6">
+      <div className="order-7 flex flex-wrap gap-3 border-t border-border pt-6 lg:col-span-2 lg:row-start-2">
         <Link href={`/recipes/${recipeId}/pantry?zip=${zip}`} className="btn-secondary">
           ← Change what I have
         </Link>
