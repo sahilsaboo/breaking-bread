@@ -81,8 +81,8 @@ export function Results({
   return (
     // Full-width header (title, servings, actions), then two columns on wide screens
     // (#60): cost and grocery list on the left; Start cooking preview, nutrition, and
-    // tips on the right. Once the header scrolls away the columns fill the window and
-    // each scrolls on its own. Phones: one column with normal page scrolling.
+    // tips on the right. Once the header scrolls away the columns fill the window; the
+    // trip cost stays fixed, and the grocery list and the right column each scroll. Phones: one column with normal page scrolling.
     // "Start cooking" always floats across the bottom, so the page leaves room for it.
     <div className="flex flex-col gap-8">
       <header>
@@ -128,9 +128,14 @@ export function Results({
       </header>
 
       <div className="flex flex-col gap-10 lg:sticky lg:top-4 lg:grid lg:h-[calc(100dvh-7.5rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-12">
-        <div className="flex flex-col gap-10 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
-          <CostSummary plan={plan} />
-          <GroceryList plan={plan} />
+        {/* Left: the trip cost stays put; only the grocery list scrolls under it. */}
+        <div className="flex flex-col gap-10 lg:min-h-0 lg:gap-6">
+          <div className="lg:shrink-0">
+            <CostSummary plan={plan} />
+          </div>
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+            <GroceryList plan={plan} stickyHeading />
+          </div>
         </div>
         <div className="flex flex-col gap-10 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
           <MacrosPanel plan={plan} />

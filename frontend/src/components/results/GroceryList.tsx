@@ -4,11 +4,17 @@ import { ingredientIllustration, tintFor } from "@/lib/illustrations";
 
 import { Illustration, MonoIllustration } from "../Illustration";
 
-export function GroceryList({ plan }: { plan: MealPlan }) {
+/** `stickyHeading`: keep "Grocery list" in view while the list scrolls in its own box (wide plan page). */
+export function GroceryList({ plan, stickyHeading = false }: { plan: MealPlan; stickyHeading?: boolean }) {
   const owned = plan.ingredients.filter((i) => i.owned);
   return (
     <section aria-labelledby="grocery-heading" className="flex flex-col gap-3">
-      <h2 id="grocery-heading" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+      <h2
+        id="grocery-heading"
+        className={`flex items-center gap-2 text-xl font-extrabold tracking-tight ${
+          stickyHeading ? "lg:sticky lg:top-0 lg:z-10 lg:bg-background lg:pb-2" : ""
+        }`}
+      >
         <MonoIllustration name="shopping-cart" size={36} tint="bg-accent-soft" /> Grocery list
       </h2>
 
