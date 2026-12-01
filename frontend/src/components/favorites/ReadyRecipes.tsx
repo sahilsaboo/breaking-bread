@@ -69,14 +69,29 @@ export function ReadyRecipes() {
         <label htmlFor="vibe" className="sr-only">
           What are you in the mood for?
         </label>
-        <input
-          id="vibe"
-          className="input"
-          placeholder="Cozy, cheap, high protein, no oven…"
-          value={query}
-          maxLength={200}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className="relative flex-1">
+          <input
+            id="vibe"
+            type="search"
+            className="input pr-12 [&::-webkit-search-cancel-button]:hidden"
+            placeholder="Cozy, cheap, high protein, no oven…"
+            value={query}
+            maxLength={200}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && clear()}
+          />
+          {(query || searched !== null) && (
+            <button
+              type="button"
+              onClick={clear}
+              aria-label="Clear search"
+              title="Clear search"
+              className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-xl leading-none text-muted hover:bg-accent-soft hover:text-accent-ink"
+            >
+              ×
+            </button>
+          )}
+        </div>
         <button type="submit" className="btn-primary sm:w-auto" disabled={busy || query.trim().length < 2}>
           {busy ? (
             <>
@@ -106,8 +121,12 @@ export function ReadyRecipes() {
             ) : (
               <>Matches for &ldquo;{searched}&rdquo;. </>
             )}
-            <button type="button" className="font-semibold text-accent-ink underline underline-offset-4" onClick={clear}>
-              Show popular recipes
+            <button
+              type="button"
+              onClick={clear}
+              className="ml-1 inline-flex items-center gap-1 rounded-full border-2 border-border bg-card px-3 py-1 font-semibold text-accent-ink hover:border-accent hover:bg-accent-soft"
+            >
+              <span aria-hidden className="text-base leading-none">×</span> Clear search
             </button>
           </p>
           {results.length > 0 && <RecipeList recipes={results} label="Search results" />}
