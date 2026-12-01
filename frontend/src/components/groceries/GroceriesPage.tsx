@@ -31,6 +31,11 @@ export function GroceriesPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Only the newest answer counts, so quick taps can't be undone by a slow earlier reply.
   const latest = useRef(0);
+  // Changes still waiting for the server, and whether an answer was skipped meanwhile.
+  // A skipped answer may hold a change the newest one missed (the server can finish
+  // them out of order), so once nothing is waiting the list is fetched again.
+  const pending = useRef(0);
+  const skipped = useRef(false);
 
   const apply = useCallback((deviceId: string, list: GroceryList) => setLoaded({ deviceId, list }), []);
 
@@ -59,11 +64,16 @@ export function GroceriesPage() {
     };
   }, [reload]);
 
-  /** Runs one change and shows the list the server sends back. True if it worked. */
-  async function change(label: string, call: (deviceId: string) => Promise<GroceryList>): Promise<boolean> {
-    setBusy(label);
+  /**
+   * Runs one change and shows the list the server sends back. True if it worked.
+   * `label` marks the buttons as busy until it's done; check-offs pass null so
+   * tapping through the list never blocks adding an extra.
+   */
+  async function change(label: string | null, call: (deviceId: string) => Promise<GroceryList>): Promise<boolean> {
+    if (label) setBusy(label);
     setError(null);
     const n = ++latest.current;
+    pending.current += 1;
     try {
       let used = "";
       const list = await withDevice((id) => {
@@ -71,12 +81,18 @@ export function GroceriesPage() {
         return call(id);
       });
       if (n === latest.current) apply(used, list);
+      else skipped.current = true;
       return true;
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't update your list. Try again.");
       return false;
     } finally {
-      setBusy(null);
+      if (label) setBusy(null);
+      pending.current -= 1;
+      if (pending.current === 0 && skipped.current) {
+        skipped.current = false;
+        reload();
+      }
     }
   }
 
@@ -87,7 +103,7 @@ export function GroceriesPage() {
         ? { ...l, list: { ...l.list, items: l.list.items.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)) } }
         : l,
     );
-    change(`check-${item.id}`, (id) => api.checkGrocery(id, item.id, !item.checked));
+    change(null, (id) => api.checkGrocery(id, item.id, !item.checked));
   }
 
   const list = device === null ? EMPTY : device && loaded?.deviceId === device.device_id ? loaded.list : null;
