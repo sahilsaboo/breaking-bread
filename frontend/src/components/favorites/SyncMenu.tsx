@@ -8,9 +8,9 @@ import { switchDevice, useDevice } from "@/lib/device";
 import { RestoreForm, SwitchOptions } from "./FavoritesPanel";
 
 /**
- * The sync code, tucked into the header since it's rarely needed: a small
- * button that opens a dropdown card with the code, Switch back / Start fresh,
- * and the box to use another code. Closes on Escape or a click outside.
+ * The sync code in the header: the button shows the current code, and opens
+ * a dropdown card with what it's for, Switch back / Start fresh, and the box
+ * to use another code (rarely needed). Closes on Escape or a click outside.
  */
 export function SyncMenu() {
   const device = useDevice();
@@ -47,9 +47,18 @@ export function SyncMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label={device ? `Sync code ${device.sync_code}, options` : "Sync code options"}
         className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-bold text-accent-fg underline-offset-4 hover:underline sm:text-base"
       >
-        Sync code
+        {device ? (
+          <>
+            {/* The code itself is what people need to see; the rest is in the dropdown. */}
+            <span className="hidden font-normal sm:inline">Sync code:</span>
+            <span className="font-mono tracking-wide">{device.sync_code}</span>
+          </>
+        ) : (
+          "Sync code"
+        )}
         <span aria-hidden className={`text-xs transition-transform ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
@@ -62,12 +71,9 @@ export function SyncMenu() {
         >
           {device ? (
             <>
-              <div>
-                <p className="text-muted">Your sync code</p>
-                <p className="font-mono text-2xl font-bold tracking-wide break-all">{device.sync_code}</p>
-              </div>
               <p className="text-muted">
-                Type it on another phone or laptop, or here after clearing your browser, to get your favorites back.
+                Type <span className="font-mono font-bold text-foreground">{device.sync_code}</span> on another phone or
+                laptop, or here after clearing your browser, to get your favorites back.
                 Anyone with the code can see and change them.
               </p>
               <SwitchOptions device={device} onSwitched={switched} />
