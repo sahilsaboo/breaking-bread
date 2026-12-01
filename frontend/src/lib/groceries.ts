@@ -1,5 +1,7 @@
 // This browser's Groceries list (docs/decisions.md #25), kept on the server under
 // the favorites device id so it opens on a phone in the store via the sync code.
+import { useSyncExternalStore } from "react";
+
 import { api, ApiError, type GroceryEntry, type GroceryList } from "./api";
 import { ensureDevice, saveDevice } from "./device";
 import { weekRequest } from "./week";
@@ -41,30 +43,94 @@ export function onWeekSynced(onSynced: () => void): () => void {
   return () => window.removeEventListener(SYNCED, onSynced);
 }
 
-export type GrocerySection = { id: string; title: string; items: GroceryEntry[] };
+export type GroceryView = "source" | "store";
+export type GrocerySection = {
+  id: string;
+  title: string;
+  items: GroceryEntry[];
+  /** Approximate cost of the section's priced items not checked off yet. */
+  remaining: number;
+};
+
+/** id of the "No store yet" section when grouping by store. */
+export const NO_STORE = "store:";
 
 /**
- * Items grouped for the page, unchecked first within each group. Grouped by
- * where they came from (My week, each recipe, extras) for now; splitting the
- * list by store (issue #53) is the same grouping by `item.store`.
+ * Items grouped for the page, unchecked first within each group: by where they
+ * came from (My week, each recipe, extras), or by the store picked for them
+ * (docs/decisions.md #26), in the order the store picker lists stores, with
+ * items that have no store last.
  */
-export function groupItems(list: GroceryList, by: "source" | "store" = "source"): GrocerySection[] {
+export function groupItems(list: GroceryList, by: GroceryView = "source"): GrocerySection[] {
   const sections = new Map<string, GrocerySection>();
+  if (by === "store") {
+    // Order the sections like the picker; a store missing from it (shouldn't happen) goes after.
+    for (const store of list.stores) {
+      sections.set(`store:${store}`, { id: `store:${store}`, title: store, items: [], remaining: 0 });
+    }
+  }
   for (const item of list.items) {
-    const id = by === "store" ? (item.store ?? "") : item.source;
+    const id = by === "store" ? `store:${item.store ?? ""}` : item.source;
     const title =
       by === "store"
-        ? (item.store ?? "Any store")
+        ? (item.store ?? "No store yet")
         : item.source === "week"
           ? "From My week"
           : item.source === "extra"
             ? "Extras"
             : (item.source_title ?? "Recipe");
-    if (!sections.has(id)) sections.set(id, { id, title, items: [] });
+    if (by === "store" && id === NO_STORE) continue; // added last, below
+    if (!sections.has(id)) sections.set(id, { id, title, items: [], remaining: 0 });
     sections.get(id)!.items.push(item);
   }
-  return [...sections.values()].map((s) => ({
-    ...s,
-    items: [...s.items.filter((i) => !i.checked), ...s.items.filter((i) => i.checked)],
-  }));
+  if (by === "store") {
+    const none = list.items.filter((i) => !i.store);
+    if (none.length > 0) sections.set(NO_STORE, { id: NO_STORE, title: "No store yet", items: none, remaining: 0 });
+  }
+  return [...sections.values()]
+    .filter((s) => s.items.length > 0)
+    .map((s) => ({
+      ...s,
+      items: [...s.items.filter((i) => !i.checked), ...s.items.filter((i) => i.checked)],
+      remaining: Math.round(s.items.reduce((sum, i) => sum + (i.checked ? 0 : (i.line_total ?? 0)), 0) * 100) / 100,
+    }));
+}
+
+const VIEW_KEY = "breaking-bread-groceries-view";
+const VIEW_CHANGED = "breaking-bread-groceries-view-changed";
+// Kept here too, so the switch works when the browser won't store it (private mode).
+let viewNow: GroceryView | null = null;
+
+function readView(): GroceryView {
+  if (viewNow) return viewNow;
+  try {
+    return localStorage.getItem(VIEW_KEY) === "store" ? "store" : "source";
+  } catch {
+    return "source";
+  }
+}
+
+function subscribeView(onChange: () => void) {
+  window.addEventListener(VIEW_CHANGED, onChange);
+  return () => window.removeEventListener(VIEW_CHANGED, onChange);
+}
+
+/** How this browser shows the list: by recipe (the default, also on the server) or by store. */
+export function useGroceryView(): GroceryView {
+  return useSyncExternalStore<GroceryView>(subscribeView, readView, () => "source");
+}
+
+export function setGroceryView(view: GroceryView) {
+  viewNow = view;
+  try {
+    localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Private mode: the switch still works for this visit.
+  }
+  window.dispatchEvent(new Event(VIEW_CHANGED));
+}
+
+/** How store picks match items, as on the server: "Chicken  Breast" is "chicken breast". */
+export function nameKey(name: string): string {
+  return name.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 }

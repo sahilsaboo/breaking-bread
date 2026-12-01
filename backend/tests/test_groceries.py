@@ -95,3 +95,76 @@ def test_rejections(fakes, db):  # noqa: F811
     # Another browser can't change this list.
     assert client.patch(f"/api/devices/{other}/groceries/items/{item['id']}", json={"checked": True}).status_code == 404
     assert client.patch(f"/api/devices/{me}/groceries/items/not-a-uuid", json={"checked": True}).status_code == 404
+
+
+def store(client, me, item, value):
+    body = {"clear_store": True} if value is None else {"store": value}
+    return client.patch(f"/api/devices/{me}/groceries/items/{item['id']}", json=body)
+
+
+def test_stores_are_remembered_per_item(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    job = app_store.create_job(url=URL, text=None)
+    recipe_id = wait(app_store, job.job_id).recipe_id
+    first = week(client, me, [KEY]).json()
+    assert first["stores"] == ["Trader Joe's", "Whole Foods", "Target"] and first["own_stores"] == []
+    # The same rice on the list twice: from My week and from a recipe added on its own.
+    client.put(f"/api/devices/{me}/groceries/recipe", json={"recipe_id": recipe_id})
+
+    rice = by_name(first)["rice"]
+    picked = store(client, me, rice, "  Star   Market ").json()
+    assert {i["source"]: i["store"] for i in picked["items"] if i["name"] == "rice"} == {
+        "week": "Star Market", f"recipe:{KEY}": "Star Market"
+    }
+    assert picked["stores"] == ["Trader Joe's", "Whole Foods", "Target", "Star Market"]
+    assert picked["own_stores"] == ["Star Market"]
+    # Only the capitals differ: the store already offered is used.
+    butter = by_name(picked)["butter"]
+    assert by_name(store(client, me, butter, "target").json())["butter"]["store"] == "Target"
+
+    # Gone from the list, then back (a new week): it lands at the same store.
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": f"recipe:{KEY}"})
+    back = by_name(week(client, me, [KEY]).json())
+    assert back["rice"]["store"] == "Star Market" and back["butter"]["store"] == "Target"
+    assert back["garlic"]["store"] is None
+    # Extras too, matched without regard to capitals or spaces.
+    extra = by_name(client.post(f"/api/devices/{me}/groceries/extras", json={"name": "Paper Towels"}).json())
+    extra = store(client, me, extra["Paper Towels"], "Target").json()
+    client.delete(f"/api/devices/{me}/groceries/items/{by_name(extra)['Paper Towels']['id']}")
+    again = client.post(f"/api/devices/{me}/groceries/extras", json={"name": "paper  towels"}).json()
+    assert by_name(again)["paper towels"]["store"] == "Target"
+
+    # Clearing a store forgets it for that item.
+    cleared = store(client, me, back["butter"], None).json()
+    assert by_name(cleared)["butter"]["store"] is None
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
+    assert by_name(week(client, me, [KEY]).json())["butter"]["store"] is None
+
+
+def test_forget_a_store(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    rice = by_name(week(client, me, [KEY]).json())["rice"]
+    store(client, me, rice, "Costco")
+    forgot = client.delete(f"/api/devices/{me}/groceries/stores", params={"store": "costco"}).json()
+    assert by_name(forgot)["rice"]["store"] is None
+    assert forgot["own_stores"] == [] and "Costco" not in forgot["stores"]
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
+    assert by_name(week(client, me, [KEY]).json())["rice"]["store"] is None
+
+
+def test_store_limits(fakes, db, monkeypatch):  # noqa: F811
+    from app import groceries
+
+    monkeypatch.setattr(groceries, "MAX_OWN_STORES", 1)
+    client = TestClient(app)
+    me = setup(client)
+    items = week(client, me, [KEY]).json()["items"]
+    assert store(client, me, items[0], "Costco").status_code == 200
+    assert store(client, me, items[1], "Aldi").status_code == 422
+    # Stores already offered are still fine.
+    assert store(client, me, items[1], "costco").status_code == 200
+    assert store(client, me, items[1], "Whole Foods").status_code == 200
+    assert store(client, me, items[1], "x" * 41).status_code == 422
