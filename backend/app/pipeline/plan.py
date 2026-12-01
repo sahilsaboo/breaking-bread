@@ -9,7 +9,7 @@ used for lookups yet.
 """
 
 from app.costs import compute_costs, packages_needed, to_cents
-from app.models import GroceryItem, Macros, MealPlan
+from app.models import GroceryItem, Ingredient, Macros, MealPlan, Servings
 from app.pipeline.result import Extraction
 
 
@@ -27,15 +27,33 @@ def macros_per_serving(total: Macros, servings: int) -> Macros:
     )
 
 
-def build_plan(extraction: Extraction, zip_code: str, owned_ids: list[str]) -> MealPlan:
+def scale_ingredient(i: Ingredient, factor: float) -> Ingredient:
+    """Amounts for a different serving count. Rounded to kitchen-friendly
+    precision; the UI turns 0.75 into ¾."""
+    if factor == 1:
+        return i
+    return i.model_copy(
+        update={
+            "quantity": round(i.quantity * factor, 2) if i.quantity is not None else None,
+            "grams": round(i.grams * factor, 1) if i.grams is not None else None,
+        }
+    )
+
+
+def build_plan(
+    extraction: Extraction, zip_code: str, owned_ids: list[str], servings: int | None = None
+) -> MealPlan:
     recipe = extraction.recipe
+    original = recipe.servings.value
+    target = servings or original
+    factor = target / original
     known = {i.id for i in recipe.ingredients}
     unknown = set(owned_ids) - known
     if unknown:
         raise UnknownIngredientError(f"Unknown ingredient ids: {sorted(unknown)}")
 
     ingredients = [
-        i.model_copy(update={"owned": i.id in owned_ids, "product": extraction.products.get(i.id)})
+        scale_ingredient(i, factor).model_copy(update={"owned": i.id in owned_ids, "product": extraction.products.get(i.id)})
         for i in recipe.ingredients
     ]
     grocery_list = [
@@ -49,18 +67,22 @@ def build_plan(extraction: Extraction, zip_code: str, owned_ids: list[str]) -> M
         for i in ingredients
         if not i.owned and i.product is not None
     ]
-    servings = recipe.servings.value
+    # A size the user picked isn't a guess, even if the video's count was.
+    plan_servings = recipe.servings if target == original else Servings(value=target, estimated=False)
 
     return MealPlan(
         recipe_id=recipe.id,
         source_url=recipe.source_url,
         title=recipe.title,
         zip_code=zip_code,
-        servings=recipe.servings,
+        servings=plan_servings,
         ingredients=ingredients,
         grocery_list=grocery_list,
         steps=extraction.steps,
-        costs=compute_costs(ingredients, servings),
-        macros_per_serving=macros_per_serving(extraction.macros_total, servings),
+        costs=compute_costs(ingredients, target),
+        # Scaling changes the total and the count together, so per serving stays the same.
+        macros_per_serving=macros_per_serving(extraction.macros_total, original),
+        original_servings=original,
+        steps_servings=original,
         recipe_key=extraction.key,
     )

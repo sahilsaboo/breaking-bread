@@ -134,6 +134,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{recipe_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scaled Steps
+         * @description Cook-mode steps with their amounts rewritten for `servings` (one Claude
+         *     call per recipe and size, then cached). The video's own count returns the
+         *     original steps.
+         */
+        post: operations["scaled_steps_api_recipes__recipe_id__steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -401,6 +423,16 @@ export interface components {
             costs: components["schemas"]["Costs"];
             macros_per_serving: components["schemas"]["Macros"];
             /**
+             * Original Servings
+             * @description How many servings the video makes, before any scaling
+             */
+            original_servings: number;
+            /**
+             * Steps Servings
+             * @description How many servings the step text's amounts are for; differs from servings.value until cook mode fetches scaled steps (POST /recipes/{id}/steps)
+             */
+            steps_servings: number;
+            /**
              * Recipe Key
              * @description Shared-database key for favorites (tiktok:<id>); None for pasted text
              */
@@ -415,6 +447,11 @@ export interface components {
              * @default []
              */
             owned_ingredient_ids: string[];
+            /**
+             * Servings
+             * @description Scale the recipe to this many servings; None keeps the video's
+             */
+            servings?: number | null;
         };
         /** Product */
         Product: {
@@ -455,6 +492,11 @@ export interface components {
         RestoreRequest: {
             /** Sync Code */
             sync_code: string;
+        };
+        /** ScaleStepsRequest */
+        ScaleStepsRequest: {
+            /** Servings */
+            servings: number;
         };
         /** Servings */
         Servings: {
@@ -745,6 +787,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MealPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scaled_steps_api_recipes__recipe_id__steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScaleStepsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Step"][];
                 };
             };
             /** @description Validation Error */

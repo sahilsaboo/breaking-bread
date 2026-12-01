@@ -279,6 +279,60 @@
         }
       }
     },
+    "/api/recipes/{recipe_id}/steps": {
+      "post": {
+        "summary": "Scaled Steps",
+        "description": "Cook-mode steps with their amounts rewritten for `servings` (one Claude\ncall per recipe and size, then cached). The video's own count returns the\noriginal steps.",
+        "operationId": "scaled_steps_api_recipes__recipe_id__steps_post",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScaleStepsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Step"
+                  },
+                  "title": "Response Scaled Steps Api Recipes  Recipe Id  Steps Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -972,6 +1026,16 @@
           "macros_per_serving": {
             "$ref": "#/components/schemas/Macros"
           },
+          "original_servings": {
+            "type": "integer",
+            "title": "Original Servings",
+            "description": "How many servings the video makes, before any scaling"
+          },
+          "steps_servings": {
+            "type": "integer",
+            "title": "Steps Servings",
+            "description": "How many servings the step text's amounts are for; differs from servings.value until cook mode fetches scaled steps (POST /recipes/{id}/steps)"
+          },
           "recipe_key": {
             "anyOf": [
               {
@@ -996,7 +1060,9 @@
           "grocery_list",
           "steps",
           "costs",
-          "macros_per_serving"
+          "macros_per_serving",
+          "original_servings",
+          "steps_servings"
         ],
         "title": "MealPlan",
         "description": "Output of planning: the full results page for one recipe."
@@ -1015,6 +1081,20 @@
             "type": "array",
             "title": "Owned Ingredient Ids",
             "default": []
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings",
+            "description": "Scale the recipe to this many servings; None keeps the video's"
           }
         },
         "type": "object",
@@ -1134,6 +1214,21 @@
           "sync_code"
         ],
         "title": "RestoreRequest"
+      },
+      "ScaleStepsRequest": {
+        "properties": {
+          "servings": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Servings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "servings"
+        ],
+        "title": "ScaleStepsRequest"
       },
       "Servings": {
         "properties": {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { api, ApiError, type MealPlan } from "@/lib/api";
@@ -13,17 +14,53 @@ import { GroceryList } from "./GroceryList";
 import { MacrosPanel } from "./MacrosPanel";
 import { CookCta } from "./CookCta";
 
-export function Results({ recipeId, zip, owned }: { recipeId: string; zip: string; owned: string[] }) {
+export function Results({
+  recipeId,
+  zip,
+  owned,
+  servings: initialServings,
+}: {
+  recipeId: string;
+  zip: string;
+  owned: string[];
+  servings: number | null;
+}) {
+  const router = useRouter();
   const [plan, setPlan] = useState<MealPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // null: the video's own serving count.
+  const [servings, setServings] = useState<number | null>(initialServings);
   const ownedKey = owned.join(",");
 
   useEffect(() => {
     api
-      .planRecipe(recipeId, { zip_code: zip, owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [] })
+      .planRecipe(recipeId, {
+        zip_code: zip,
+        owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [],
+        servings,
+      })
       .then(setPlan)
       .catch((err) => setError(err instanceof ApiError ? err.message : "Something went wrong."));
-  }, [recipeId, zip, ownedKey]);
+  }, [recipeId, zip, ownedKey, servings]);
+
+  // zip, owned, and servings, for cook mode.
+  function query() {
+    const params = new URLSearchParams({ zip });
+    if (ownedKey) params.set("owned", ownedKey);
+    if (servings && plan && servings !== plan.original_servings) params.set("servings", String(servings));
+    return params.toString();
+  }
+
+  function changeServings(next: number) {
+    if (!plan) return;
+    const value = next === plan.original_servings ? null : next;
+    setServings(value);
+    // Keep the size in the URL so a refresh, Back, or cook mode keeps it.
+    const params = new URLSearchParams({ zip });
+    if (ownedKey) params.set("owned", ownedKey);
+    if (value) params.set("servings", String(value));
+    router.replace(`/recipes/${recipeId}/results?${params}`, { scroll: false });
+  }
 
   if (error) {
     return (
@@ -52,11 +89,12 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
             </>
           )}
         </p>
-        <p className="mt-1 text-sm font-bold">
-          {plan.servings.estimated
-            ? `Makes about ${plan.servings.value} servings (our guess, the video didn't say)`
-            : `Makes ${plan.servings.value} servings`}
-        </p>
+        <ServingsPicker
+          value={plan.servings.value}
+          original={plan.original_servings}
+          estimated={plan.servings.estimated}
+          onChange={changeServings}
+        />
         {plan.recipe_key && (
           <>
             <FavoriteButton recipeKey={plan.recipe_key} />
@@ -72,7 +110,7 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
       <MacrosPanel plan={plan} />
       <CookCta
         steps={plan.steps}
-        href={`/recipes/${recipeId}/cook?${new URLSearchParams(ownedKey ? { zip, owned: ownedKey } : { zip })}`}
+        href={`/recipes/${recipeId}/cook?${query()}`}
       />
 
       <div className="flex flex-wrap gap-3 border-t border-border pt-6">
@@ -83,6 +121,66 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
           Try another video
         </Link>
       </div>
+    </div>
+  );
+}
+
+/** How many servings to shop and cook for. Groceries, cost, and (in cook mode) the steps follow it. */
+function ServingsPicker({
+  value,
+  original,
+  estimated,
+  onChange,
+}: {
+  value: number;
+  original: number;
+  estimated: boolean;
+  onChange: (next: number) => void;
+}) {
+  const MAX = 24;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <span className="text-sm font-bold" id="servings-label">
+        Servings
+      </span>
+      <div className="flex items-center gap-1 rounded-full border-2 border-border bg-card p-1" role="group" aria-labelledby="servings-label">
+        <button
+          type="button"
+          className="grid size-9 place-items-center rounded-full text-lg font-bold hover:bg-accent-soft disabled:opacity-40"
+          onClick={() => onChange(value - 1)}
+          disabled={value <= 1}
+          aria-label="Fewer servings"
+        >
+          −
+        </button>
+        <span className="w-8 text-center text-lg font-bold tabular-nums" aria-live="polite">
+          {value}
+        </span>
+        <button
+          type="button"
+          className="grid size-9 place-items-center rounded-full text-lg font-bold hover:bg-accent-soft disabled:opacity-40"
+          onClick={() => onChange(value + 1)}
+          disabled={value >= MAX}
+          aria-label="More servings"
+        >
+          +
+        </button>
+      </div>
+      <span className="text-sm text-muted">
+        {value === original
+          ? estimated
+            ? "Our guess. The video didn't say."
+            : "Same as the video"
+          : `The video makes ${original}`}
+        {value !== original && (
+          <>
+            {" · "}
+            <button type="button" className="underline underline-offset-4" onClick={() => onChange(original)}>
+              Reset
+            </button>
+          </>
+        )}
+      </span>
     </div>
   );
 }

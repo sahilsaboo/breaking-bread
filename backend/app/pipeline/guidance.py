@@ -219,3 +219,67 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
             )
         )
     return result
+
+
+# --- Steps for a different serving count (portion scaling) -------------------
+
+
+class DraftScaledStep(BaseModel):
+    instruction: str
+    timer_seconds: int | None
+    doneness_cue: str | None
+    safety_note: str | None
+    equipment_swap: str | None
+
+
+class DraftScaledSteps(BaseModel):
+    steps: list[DraftScaledStep]
+
+
+SCALE_SYSTEM = """You adjust cooking steps for a different number of servings, for beginner cooks.
+
+You get the steps (written for the original servings) and the ingredient amounts for the new
+servings. Rewrite each step so every amount matches the new servings: use the new ingredient
+amounts, and scale any other amounts (water, a pinch, "half the sauce") the same way, in
+kitchen-friendly numbers (½ cup, 1¼ teaspoons, 3 eggs; round eggs and whole items sensibly).
+Where a bigger batch changes how to cook, say so in the step: cook meat in more batches so the
+pan isn't crowded, use a bigger pot, or a little longer for a larger pot of liquid. Keep timers
+unless the batch size really changes the time. Keep the same number of steps in the same order,
+the same wording otherwise, and the same safety notes and doneness cues (temperatures don't change)."""
+
+
+def scale_steps(recipe: Recipe, steps: list[Step], ingredients: list, servings: int) -> list[Step]:
+    """The steps rewritten for `servings`, keeping each step's video clip and terms."""
+    payload = {
+        "original_servings": recipe.servings.value,
+        "new_servings": servings,
+        "new_ingredient_amounts": [
+            {"name": i.name, "quantity": i.quantity, "unit": i.unit, "grams": i.grams} for i in ingredients
+        ],
+        "steps": [
+            s.model_dump(mode="json", include={"instruction", "timer_seconds", "doneness_cue", "safety_note", "equipment_swap"})
+            for s in steps
+        ],
+    }
+    draft = claude.ask(
+        system=SCALE_SYSTEM, prompt=json.dumps(payload, ensure_ascii=False), output=DraftScaledSteps, effort="low"
+    )
+    if len(draft.steps) != len(steps):
+        # The video clips are matched step by step, so a different count can't be used.
+        raise claude.ClaudeError("We couldn't adjust the steps for that many servings. The original steps are shown.")
+    scaled = []
+    for old, new in zip(steps, draft.steps):
+        lower = new.instruction.lower()
+        scaled.append(
+            old.model_copy(
+                update={
+                    "instruction": new.instruction.strip(),
+                    "timer_seconds": new.timer_seconds if new.timer_seconds and new.timer_seconds > 0 else None,
+                    "doneness_cue": new.doneness_cue or None,
+                    "safety_note": new.safety_note or None,
+                    "equipment_swap": new.equipment_swap or None,
+                    "terms": [t for t in old.terms if t.term.lower() in lower],
+                }
+            )
+        )
+    return scaled

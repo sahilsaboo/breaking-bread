@@ -68,6 +68,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  scaledSteps: (recipeId: string, servings: number) =>
+    request<Step[]>(`/recipes/${encodeURIComponent(recipeId)}/steps`, {
+      method: "POST",
+      body: JSON.stringify({ servings }),
+    }),
   popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
   sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
 
