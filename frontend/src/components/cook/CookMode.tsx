@@ -59,7 +59,7 @@ export function CookMode({
     async function load() {
       try {
         const p = await api.planRecipe(recipeId, {
-          zip_code: zip,
+          zip_code: zip || null,
           owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [],
           servings,
         });

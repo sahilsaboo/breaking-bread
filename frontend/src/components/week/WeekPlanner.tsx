@@ -7,34 +7,31 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError, type WeekPlan } from "@/lib/api";
 import { approxMoney } from "@/lib/format";
 import { ingredientIllustration, tintFor } from "@/lib/illustrations";
-import { removeFromWeek, savedZip, saveZip, setWeekServings, useWeek, type WeekItem } from "@/lib/week";
+import { removeFromWeek, setWeekServings, useWeek, type WeekItem } from "@/lib/week";
 
 import { Illustration, MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
 import { Spinner } from "../Spinner";
 
-const ZIP = /^\d{5}$/;
-
 export function WeekPlanner() {
   const week = useWeek();
   // Remembered from last time. On the server this is "", but the form only
   // renders after the week loads in the browser, so nothing mismatches.
-  const [zip, setZip] = useState(() => savedZip());
   const [owned, setOwned] = useState<Set<string>>(new Set());
   // The last answer, and which request it answers (busy = an answer is pending).
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
   const [error, setError] = useState<{ request: string; message: string } | null>(null);
 
-  // Only what changes the list: recipes, servings, ZIP, and what you have.
+  // Only what changes the list: recipes, servings, and what you have.
   const request = useMemo(() => {
-    if (!week || week.length === 0 || !ZIP.test(zip)) return null;
+    if (!week || week.length === 0) return null;
     return JSON.stringify({
-      zip_code: zip,
+      zip_code: null, // ZIP step hidden until a real price source exists (decision #19)
       recipes: week.map((i) => ({ key: i.key, servings: i.servings })),
       owned: [...owned].sort(),
     });
-  }, [week, zip, owned]);
+  }, [week, owned]);
   const busy = request !== null && answered !== request && error?.request !== request;
 
   useEffect(() => {
@@ -47,7 +44,6 @@ export function WeekPlanner() {
         setPlan(p);
         setAnswered(request);
         setError(null);
-        saveZip(p.zip_code);
         // Drop checks for ingredients no longer in the week.
         const ids = new Set(p.ingredients.map((i) => i.id));
         setOwned((prev) => ([...prev].every((id) => ids.has(id)) ? prev : new Set([...prev].filter((id) => ids.has(id)))));
@@ -102,7 +98,7 @@ export function WeekPlanner() {
         </h2>
         <ul className="flex flex-col gap-2">
           {week.map((item) => (
-            <WeekRow key={item.key} item={item} zip={zip} perMeal={plan?.recipes.find((r) => r.key === item.key)?.per_meal} />
+            <WeekRow key={item.key} item={item} perMeal={plan?.recipes.find((r) => r.key === item.key)?.per_meal} />
           ))}
         </ul>
         {plan && plan.missing.length > 0 && (
@@ -113,25 +109,9 @@ export function WeekPlanner() {
         )}
       </section>
 
-      <section aria-labelledby="week-zip" className="flex flex-col gap-2">
-        <label id="week-zip" htmlFor="zip" className="font-bold">
-          Where do you shop?
-        </label>
-        <input
-          id="zip"
-          className="input max-w-44 text-lg tracking-wider placeholder:text-base placeholder:tracking-normal"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          maxLength={5}
-          placeholder="e.g. 02139"
-          value={zip}
-          onChange={(e) => setZip(e.target.value.replace(/\D/g, ""))}
-        />
-        <p className="text-sm text-muted">ZIP code, to estimate prices near you. Saved in this browser only.</p>
-      </section>
 
       {error && error.request === request && <Notice tone="danger">{error.message}</Notice>}
-      {!plan && ZIP.test(zip) && busy && (
+      {!plan && busy && (
         <p className="flex items-center gap-2 text-muted">
           <Spinner /> Building your grocery list…
         </p>
@@ -151,7 +131,7 @@ export function WeekPlanner() {
               <span className="text-xs text-accent-fg/85">Average over {plan.total_servings} servings</span>
             </div>
             <p className="col-span-2 text-xs text-muted">
-              These are estimated prices. Real prices vary by store.
+              Estimated average prices. Real prices vary by store.
               {busy && " Updating…"}
             </p>
           </section>
@@ -245,7 +225,7 @@ export function WeekPlanner() {
   );
 }
 
-function WeekRow({ item, zip, perMeal }: { item: WeekItem; zip: string; perMeal?: number }) {
+function WeekRow({ item, perMeal }: { item: WeekItem; perMeal?: number }) {
   const router = useRouter();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -255,8 +235,8 @@ function WeekRow({ item, zip, perMeal }: { item: WeekItem; zip: string; perMeal?
     setError(null);
     try {
       const job = await api.createRecipe({ url: item.source_url });
-      if (job.status === "done" && job.recipe_id && ZIP.test(zip)) {
-        const params = new URLSearchParams({ zip });
+      if (job.status === "done" && job.recipe_id) {
+        const params = new URLSearchParams({ zip: "" });
         if (item.servings) params.set("servings", String(item.servings));
         router.push(`/recipes/${job.recipe_id}/results?${params}`);
       } else {

@@ -41,7 +41,7 @@ def scale_ingredient(i: Ingredient, factor: float) -> Ingredient:
 
 
 def build_plan(
-    extraction: Extraction, zip_code: str, owned_ids: list[str], servings: int | None = None
+    extraction: Extraction, zip_code: str | None, owned_ids: list[str], servings: int | None = None
 ) -> MealPlan:
     recipe = extraction.recipe
     original = recipe.servings.value

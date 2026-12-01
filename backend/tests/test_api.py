@@ -91,3 +91,12 @@ def test_plan_validates_input(client):
     assert client.post(path, json={"zip_code": "2139"}).status_code == 422
     assert client.post(path, json={"zip_code": "02139", "owned_ingredient_ids": ["nope"]}).status_code == 422
     assert client.post("/api/recipes/missing/plan", json={"zip_code": "02139"}).status_code == 404
+
+
+def test_plan_without_a_zip_uses_average_prices(client):
+    recipe_id = finished_job(client, url=TIKTOK)["recipe_id"]
+    with_zip = client.post(f"/api/recipes/{recipe_id}/plan", json={"zip_code": "02139"}).json()
+    skipped = client.post(f"/api/recipes/{recipe_id}/plan", json={}).json()
+    assert skipped["zip_code"] is None
+    assert skipped["costs"] == with_zip["costs"]  # prices are estimates either way until #1 is decided
+    assert client.post(f"/api/recipes/{recipe_id}/plan", json={"zip_code": None}).status_code == 200

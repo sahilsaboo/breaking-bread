@@ -6,7 +6,6 @@ import { useMemo, useSyncExternalStore } from "react";
 export type WeekItem = { key: string; title: string; source_url: string; servings: number | null };
 
 const STORAGE_KEY = "breaking-bread-week";
-const ZIP_KEY = "breaking-bread-zip";
 const CHANGED = "breaking-bread-week-changed";
 export const MAX_WEEK_RECIPES = 10;
 
@@ -65,20 +64,4 @@ export function removeFromWeek(key: string) {
 
 export function setWeekServings(key: string, servings: number | null) {
   save(parse(raw()).map((i) => (i.key === key ? { ...i, servings } : i)));
-}
-
-export function savedZip(): string {
-  try {
-    return localStorage.getItem(ZIP_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function saveZip(zip: string) {
-  try {
-    localStorage.setItem(ZIP_KEY, zip);
-  } catch {
-    // Fine to ask again next time.
-  }
 }

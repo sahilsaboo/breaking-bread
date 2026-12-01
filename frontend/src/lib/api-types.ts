@@ -531,8 +531,11 @@ export interface components {
             source_url: string | null;
             /** Title */
             title: string;
-            /** Zip Code */
-            zip_code: string;
+            /**
+             * Zip Code
+             * @description None means average US prices (the user skipped the ZIP)
+             */
+            zip_code: string | null;
             servings: components["schemas"]["Servings"];
             /** Ingredients */
             ingredients: components["schemas"]["Ingredient"][];
@@ -569,8 +572,11 @@ export interface components {
         };
         /** PlanRequest */
         PlanRequest: {
-            /** Zip Code */
-            zip_code: string;
+            /**
+             * Zip Code
+             * @description None when the user skips it: average US prices
+             */
+            zip_code?: string | null;
             /**
              * Owned Ingredient Ids
              * @default []
@@ -764,8 +770,11 @@ export interface components {
         };
         /** WeekPlan */
         WeekPlan: {
-            /** Zip Code */
-            zip_code: string;
+            /**
+             * Zip Code
+             * @description None means average US prices (the user skipped the ZIP)
+             */
+            zip_code: string | null;
             /** Recipes */
             recipes: components["schemas"]["WeekRecipe"][];
             /** Ingredients */
@@ -811,8 +820,11 @@ export interface components {
         };
         /** WeekRequest */
         WeekRequest: {
-            /** Zip Code */
-            zip_code: string;
+            /**
+             * Zip Code
+             * @description None when the user skips it: average US prices
+             */
+            zip_code?: string | null;
             /** Recipes */
             recipes: components["schemas"]["WeekRecipeRequest"][];
             /**

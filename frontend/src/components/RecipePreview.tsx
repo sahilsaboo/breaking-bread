@@ -80,8 +80,8 @@ export function RecipePreview({ recipeId }: { recipeId: string }) {
       </section>
 
       <div className="flex flex-col gap-3">
-        <Link href={`/recipes/${recipeId}/location`} className="btn-primary">
-          Looks right. Next: where do you shop?
+        <Link href={`/recipes/${recipeId}/pantry?zip=`} className="btn-primary">
+          Looks right. Next: what do you already have?
         </Link>
         <Link href="/new" className="text-center text-sm text-muted underline underline-offset-4">
           Not the right recipe? Try another video

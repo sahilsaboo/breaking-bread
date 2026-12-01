@@ -26,7 +26,7 @@ There are no accounts. The user-facing flow is stateless: paste and go. The back
 1. **Paste link.** The user pastes a TikTok or Instagram Reel URL. Validate the URL format before doing any work.
 2. **Extraction.** Show a progress state. Extraction can take 30–90 seconds, so the UI should show which stage is running.
 3. **Recipe check.** Show what was found (title, creator, servings, ingredients with amounts) so the user can confirm it's the right recipe before shopping. Saved and popular recipes open here too.
-4. **Location.** Prompt for a ZIP code, with optional browser geolocation. Use it to find nearby stores and prices where the pricing source supports it.
+4. **Location.** *Hidden for now (decisions.md #19): nothing uses the ZIP until a price source (#1) exists, so the flow skips to the pantry and plans say "Estimated average prices".* When it returns: prompt for a ZIP code, with optional browser geolocation. Use it to find nearby stores and prices where the pricing source supports it.
 5. **Pantry checkoff.** Show the extracted ingredient list. The user checks off items they already own. This screen is also where the user can spot an ingredient that was extracted incorrectly. One tap checks off the basics (salt, pepper, cooking oil; the `staple` flag on each ingredient).
 6. **Results.** A single page shows:
    - the grocery list (items not checked off), with the store and price for each item

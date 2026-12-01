@@ -5,7 +5,7 @@ AI-powered cooking companion (web app) for college students early in off-campus 
 Full context: `docs/product-brief.md`. Build spec (pipeline, cost rules, schema, guidance rules): `docs/technical-spec.md`. Decisions and open questions: `docs/decisions.md`.
 
 ## Sprint MVP (three weeks): one end-to-end flow
-Pasted TikTok/reel link -> ingredients extracted -> ZIP code -> user checks off ingredients they own -> grocery list with prices, trip cost and per-meal cost -> per-serving macros -> step-by-step beginner cooking guidance. Delivered as a web app. TikTok must work for the demo; Instagram Reels is best effort.
+Pasted TikTok/reel link -> ingredients extracted -> ZIP code (hidden until a price source exists, decision #19) -> user checks off ingredients they own -> grocery list with prices, trip cost and per-meal cost -> per-serving macros -> step-by-step beginner cooking guidance. Delivered as a web app. TikTok must work for the demo; Instagram Reels is best effort.
 
 Success = this flow works reliably end to end. Prioritize work that completes the flow over polishing any one step.
 
