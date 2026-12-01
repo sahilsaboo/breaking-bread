@@ -30,7 +30,8 @@ from app.models import DietTag, Leftovers, Macros, Recipe, RecipeFacts, Step
 
 log = logging.getLogger(__name__)
 
-FACTS_VERSION = 1
+# 1: first version; 2: cheese (parmesan, pesto) counts as vegetarian.
+FACTS_VERSION = 2
 HIGH_PROTEIN_GRAMS = 25  # per serving
 
 
@@ -60,7 +61,7 @@ Time (for the recipe as written)
 
 Diets: be strict. Say true only when every ingredient clearly fits; when unsure, say false.
 - vegetarian: no meat, poultry, fish, or seafood, including broth, fish sauce, oyster sauce,
-  gelatin, and lard.
+  gelatin, and lard. Cheese counts as vegetarian, including parmesan and pesto (ignore rennet).
 - vegan: vegetarian, and also no eggs, dairy, honey, or regular mayo.
 - gluten_free: no wheat, barley, or rye, or anything made from them: flour, bread, breadcrumbs,
   pasta, most noodles, regular soy sauce, beer, flour tortillas. A gluten-free version only

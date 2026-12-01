@@ -139,7 +139,7 @@
   ],
   "macros_per_serving": { "calories": 1316, "protein_g": 78, "carbs_g": 80, "fat_g": 76 },
   "facts": {
-    "version": 1,
+    "version": 2,
     "total_minutes": 35,
     "hands_on_minutes": 20,
     "diet": [],
