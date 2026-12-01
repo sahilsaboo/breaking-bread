@@ -162,12 +162,18 @@ SHORTEN_SYSTEM = (
     SYSTEM.split("Video timing:")[0].strip()
     + """
 
-You are given steps someone already wrote for this recipe, numbered. Rewrite them to follow the
-rules above: split any step that's too long, and merge runs of very short steps of the same kind
-into one, keeping the order. Keep every detail, amount, temperature, timer, cue, safety note, and
-equipment swap (move each one to the step it belongs to). Don't add, drop, or reorder cooking
-actions. Steps that already fit the rules stay as they are. Set from_step to the first original
-step each new step comes from, and to_step to the last one when you merged several."""
+You are given steps someone already wrote for this recipe, numbered. Regroup them to follow the
+rules above, aiming for 8 to 18 steps in total (fewer for a very simple recipe):
+- Combine neighboring steps that are part of the same task (all the rinsing, all the chopping,
+  mixing a sauce, building the bowl) into one step, as long as it stays under about 40 words.
+  Tighten the wording when you combine; don't just glue sentences together.
+- Split any step that's longer than that.
+- Keep a step boundary wherever there's a wait or a temperature change. Never combine two steps
+  that each have a timer; a timed step can take in untimed neighbors.
+- Keep every amount, temperature, timer, cue, safety note, and equipment swap, moved to the step
+  it belongs to. Don't add, drop, or reorder cooking actions.
+Set from_step to the first original step each new step comes from, and to_step to the last one
+when you combined several."""
 )
 
 
