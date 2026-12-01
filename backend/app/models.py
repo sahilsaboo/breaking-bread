@@ -137,6 +137,7 @@ class SharedRecipe(BaseModel):
     creator: str | None = None
     source_url: str
     favorite_count: int
+    thumbnail_url: str | None = Field(default=None, description="The video's cover picture, when stored")
 
 
 class Device(BaseModel):

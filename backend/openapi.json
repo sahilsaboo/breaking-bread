@@ -1142,6 +1142,18 @@
           "favorite_count": {
             "type": "integer",
             "title": "Favorite Count"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "The video's cover picture, when stored"
           }
         },
         "type": "object",

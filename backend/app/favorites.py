@@ -166,15 +166,40 @@ def set_favorite(device_id: str, recipe_key: str, favorited: bool) -> FavoriteSt
     return FavoriteState(recipe_key=recipe_key, favorited=favorited, favorite_count=_count(recipe_key))
 
 
-_RECIPE_FIELDS = "key,title,creator,source_url,favorite_count"
+_BASE_FIELDS = "key,title,creator,source_url,favorite_count"
+# Off when the database predates migration 0003 (no thumbnail_url column yet),
+# so the lists keep working without pictures until it's run.
+_thumbnail_column = True
+
+
+def _recipe_fields() -> str:
+    return _BASE_FIELDS + (",thumbnail_url" if _thumbnail_column else "")
+
+
+def _get_recipes(table: str, params: dict[str, str]) -> list:
+    """A GET that selects recipe fields, retried without thumbnail_url if that column is missing."""
+    global _thumbnail_column
+    while True:
+        try:
+            return supabase.request("GET", table, params={k: v.format(fields=_recipe_fields()) for k, v in params.items()}) or []
+        except supabase.SupabaseError as e:
+            if _thumbnail_column and "thumbnail_url" in (e.body or str(e)):
+                log.warning("recipes.thumbnail_url is missing; run supabase/migrations/0003. Lists show no pictures.")
+                _thumbnail_column = False
+                continue
+            raise
 
 
 def list_favorites(device_id: str) -> list[SharedRecipe]:
     device_id = _require_device(device_id)
-    rows = _call(
-        "GET", "favorites",
-        params={"device_id": f"eq.{device_id}", "select": f"created_at,recipes({_RECIPE_FIELDS})", "order": "created_at.desc"},
-    )
+    try:
+        rows = _get_recipes(
+            "favorites",
+            {"device_id": f"eq.{device_id}", "select": "created_at,recipes({fields})", "order": "created_at.desc"},
+        )
+    except supabase.SupabaseError as e:
+        log.warning("Favorites call failed: %s", e)
+        raise FavoritesUnavailable("Favorites aren't available right now. Try again soon.") from e
     return [SharedRecipe(**r["recipes"]) for r in rows if r.get("recipes")]
 
 
@@ -184,13 +209,9 @@ def popular(limit: int = 12) -> list[SharedRecipe]:
     if not supabase.configured():
         return []  # The home page just leaves the section out.
     try:
-        rows = supabase.request(
-            "GET", "recipes",
-            params={
-                "select": _RECIPE_FIELDS,
-                "order": "favorite_count.desc,last_used_at.desc",
-                "limit": str(limit),
-            },
+        rows = _get_recipes(
+            "recipes",
+            {"select": "{fields}", "order": "favorite_count.desc,last_used_at.desc", "limit": str(limit)},
         )
     except supabase.SupabaseError as e:
         log.warning("Popular recipes call failed: %s", e)

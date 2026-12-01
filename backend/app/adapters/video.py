@@ -25,6 +25,9 @@ class VideoInfo:
     description: str
     uploader: str | None
     duration: float | None
+    # The platform's cover image (usually the finished dish). A signed link that
+    # expires within hours, so app/thumbnails.py stores a copy right away.
+    thumbnail: str | None = None
 
 
 _BASE_OPTS = {"quiet": True, "noprogress": True, "no_warnings": True, "noplaylist": True}
@@ -51,6 +54,7 @@ def fetch_metadata(url: str) -> VideoInfo:
         description=info.get("description") or "",
         uploader=info.get("uploader") or info.get("channel"),
         duration=info.get("duration"),
+        thumbnail=info.get("thumbnail"),
     )
 
 

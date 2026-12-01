@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { api, ApiError, pathAfterCreate, type SharedRecipe } from "@/lib/api";
 import { savedCountLabel } from "@/lib/format";
 
+import { MonoIllustration } from "../Illustration";
 import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
@@ -46,28 +48,27 @@ export function RecipeList({
               type="button"
               onClick={() => open(r)}
               disabled={opening !== null}
-              className={`card flex w-full gap-3 text-left hover:border-accent ${
-                stacked ? "flex-col items-start gap-1.5" : "items-center justify-between"
-              }`}
+              className="card flex w-full items-center gap-3 p-3 text-left hover:border-accent"
             >
-              <span className="min-w-0">
-                <span className="block font-bold text-balance">{r.title}</span>
-                {r.creator && <span className="block truncate text-sm text-muted">@{r.creator}</span>}
-              </span>
-              <span
-                className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}
-              >
-                {opening === r.key ? (
-                  <>
-                    <Spinner />
-                    Opening…
-                  </>
-                ) : r.favorite_count === 0 ? null : (
-                  <>
-                    <HeartIcon filled className="h-4 w-4 text-accent" />
-                    {savedCountLabel(r.favorite_count)}
-                  </>
-                )}
+              <Thumbnail recipe={r} />
+              <span className={`flex min-w-0 flex-1 gap-1.5 ${stacked ? "flex-col" : "items-center justify-between gap-3"}`}>
+                <span className="min-w-0">
+                  <span className="block font-bold text-balance">{r.title}</span>
+                  {r.creator && <span className="block truncate text-sm text-muted">@{r.creator}</span>}
+                </span>
+                <span className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}>
+                  {opening === r.key ? (
+                    <>
+                      <Spinner />
+                      Opening…
+                    </>
+                  ) : r.favorite_count === 0 ? null : (
+                    <>
+                      <HeartIcon filled className="h-4 w-4 text-accent" />
+                      {savedCountLabel(r.favorite_count)}
+                    </>
+                  )}
+                </span>
               </span>
             </button>
           </li>
@@ -75,5 +76,22 @@ export function RecipeList({
       </ul>
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
     </>
+  );
+}
+
+/** The video's cover (usually the finished dish), or a plate icon when there isn't one yet. */
+function Thumbnail({ recipe }: { recipe: SharedRecipe }) {
+  if (!recipe.thumbnail_url) {
+    return <MonoIllustration name="fork-and-knife-with-plate" size={64} tint="bg-accent-soft" className="shrink-0" />;
+  }
+  return (
+    <Image
+      src={recipe.thumbnail_url}
+      alt=""
+      width={64}
+      height={64}
+      sizes="64px"
+      className="size-16 shrink-0 rounded-2xl bg-accent-soft object-cover"
+    />
   );
 }
