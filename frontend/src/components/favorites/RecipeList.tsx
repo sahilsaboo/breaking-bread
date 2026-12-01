@@ -19,7 +19,8 @@ export function RecipeList({
   label,
   stacked = false,
 }: {
-  recipes: SharedRecipe[];
+  // Search results carry a one-line reason they match.
+  recipes: (SharedRecipe & { reason?: string })[];
   label: string;
   stacked?: boolean;
 }) {
@@ -55,6 +56,7 @@ export function RecipeList({
                 <span className="min-w-0">
                   <span className="block font-bold text-balance">{r.title}</span>
                   {r.creator && <span className="block truncate text-sm text-muted">@{r.creator}</span>}
+                  {r.reason && <span className="mt-1 block text-sm font-semibold text-sorbet-ink">{r.reason}</span>}
                 </span>
                 <span className={`flex shrink-0 items-center gap-1 text-sm text-muted ${stacked ? "" : "text-right"}`}>
                   {opening === r.key ? (

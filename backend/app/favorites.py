@@ -230,3 +230,12 @@ def shared(key: str) -> SharedRecipe | None:
         log.warning("Shared recipe lookup failed for %s: %s", key, e)
         return None
     return SharedRecipe(**rows[0]) if rows else None
+
+
+def recipes_by_keys(keys: list[str]) -> list[SharedRecipe]:
+    """Card fields for several recipes at once (vibe search results)."""
+    if not keys or not supabase.configured():
+        return []
+    quoted = ",".join('"' + k.replace('"', "") + '"' for k in keys)
+    rows = _get_recipes("recipes", {"key": f"in.({quoted})", "select": "{fields}"})
+    return [SharedRecipe(**r) for r in rows]

@@ -79,6 +79,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Recipes
+         * @description Shared recipes that fit a vibe ("cozy and cheap", "high protein, no oven"),
+         *     best first, each with a one-line reason. Empty if the shared database is off.
+         */
+        get: operations["search_recipes_api_recipes_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/shared/{key}": {
         parameters: {
             query?: never;
@@ -498,6 +519,29 @@ export interface components {
             /** Servings */
             servings: number;
         };
+        /**
+         * SearchResult
+         * @description A shared recipe that matches a vibe search, with why it fits.
+         */
+        SearchResult: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Creator */
+            creator?: string | null;
+            /** Source Url */
+            source_url: string;
+            /** Favorite Count */
+            favorite_count: number;
+            /**
+             * Thumbnail Url
+             * @description The video's cover picture, when stored
+             */
+            thumbnail_url?: string | null;
+            /** Reason */
+            reason: string;
+        };
         /** Servings */
         Servings: {
             /** Value */
@@ -690,6 +734,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedRecipe"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_recipes_api_recipes_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"][];
                 };
             };
             /** @description Validation Error */
