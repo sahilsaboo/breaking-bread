@@ -153,10 +153,14 @@ export function Results({
       </div>
 
       <StartCookingBar href={`/recipes/${recipeId}/cook?${query()}`} />
-      {/* Room under the content for the floating bar. On wide screens the pinned columns
-          already stop above it, and any more space below them would let the page push
-          them up past the top of the window (sticky can't outlast its parent). */}
-      <div aria-hidden className="h-10 lg:hidden" />
+      {/* Room under the content for the floating bar. On wide screens this has to be
+          exact: the columns are pinned 1rem from the top and are (window − 7.5rem) tall,
+          so they end 6.5rem above the bottom, just above the bar. The space below them
+          (this spacer + the 2rem gap before it + the layout's 3rem bottom padding) must
+          add up to that 6.5rem: more pushes the columns past the top of the window,
+          less stops the page before they reach the top and hides their bottoms behind
+          the bar. Phones just need room for the bar. */}
+      <div aria-hidden className="h-10 lg:h-6" />
     </div>
   );
 }
