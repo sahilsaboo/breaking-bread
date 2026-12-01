@@ -1,28 +1,27 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api, ApiError, type Device, type SharedRecipe } from "@/lib/api";
-import { previousDevice, saveDevice, switchDevice, useDevice } from "@/lib/device";
-import { savedCountLabel } from "@/lib/format";
-import { useOpenRecipe } from "@/lib/useOpenRecipe";
+import { previousDevice, saveDevice, useDevice } from "@/lib/device";
 
-import { MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
-import { CardFacts } from "../RecipeFacts";
-import { Spinner } from "../Spinner";
-import { HeartIcon } from "./FavoriteButton";
+import { RecipeList } from "./RecipeList";
 
-// The home page's favorites: a row of recipe cards under the start button.
+// How many favorites show before "Show all", so a long list doesn't push
+// Find a recipe far down the page.
+const PREVIEW = 4;
+
+// The home page's favorites, as the same compact rows as Popular recipes.
 // Hidden until something is saved. The sync code lives in the header's
-// <SyncMenu>; restoring a code there changes the device, and this row
+// <SyncMenu>; restoring a code there changes the device, and this list
 // reloads for it.
 export function FavoritesPanel() {
   const device = useDevice();
   // Favorites as loaded for one device id; anything else means still loading.
   const [loaded, setLoaded] = useState<{ deviceId: string; recipes: SharedRecipe[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (!device) return;
@@ -42,106 +41,27 @@ export function FavoritesPanel() {
   // Loading, nothing saved, or no device yet: no section at all.
   if (!recipes || recipes.length === 0) return null;
 
-  const header = (
-    <div>
-      <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
-        Your favorites
-      </h2>
-      <p className="mt-1 text-sm text-muted">Recipes you saved. Tap one to make it again.</p>
-    </div>
-  );
-
+  const shown = showAll ? recipes : recipes.slice(0, PREVIEW);
   return (
-    <section id="my-favorites" className="scroll-mt-6" aria-labelledby="favorites-heading">
-      <FavoritesCarousel recipes={recipes} header={header} />
-    </section>
-  );
-}
-
-/** Square-ish cards in a row that scrolls sideways (arrows on wider screens, swipe on phones). */
-function FavoritesCarousel({ recipes, header }: { recipes: SharedRecipe[]; header: React.ReactNode }) {
-  const { opening, error, open } = useOpenRecipe();
-  const row = useRef<HTMLUListElement>(null);
-
-  function scroll(direction: 1 | -1) {
-    const el = row.current;
-    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-end justify-between gap-3">
-        {header}
-        {recipes.length > 2 && (
-          <div className="hidden shrink-0 gap-2 sm:flex">
-            <button
-              type="button"
-              aria-label="Scroll favorites left"
-              onClick={() => scroll(-1)}
-              className="grid size-9 place-items-center rounded-full border-2 border-border bg-card text-lg font-bold text-accent-ink hover:border-accent hover:bg-accent-soft"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              aria-label="Scroll favorites right"
-              onClick={() => scroll(1)}
-              className="grid size-9 place-items-center rounded-full border-2 border-border bg-card text-lg font-bold text-accent-ink hover:border-accent hover:bg-accent-soft"
-            >
-              ›
-            </button>
-          </div>
-        )}
+    <section id="my-favorites" className="flex scroll-mt-6 flex-col gap-3" aria-labelledby="favorites-heading">
+      <div>
+        <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
+          Your favorites
+        </h2>
+        <p className="mt-1 text-sm text-muted">Recipes you saved. Tap one to make it again.</p>
       </div>
-      <ul
-        ref={row}
-        aria-label="Your favorites"
-        className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-1 pt-1 pb-3"
-      >
-        {recipes.map((r) => (
-          <li key={r.key} className="w-40 shrink-0 snap-start sm:w-44">
-            <button
-              type="button"
-              onClick={() => open(r)}
-              disabled={opening !== null}
-              className="flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border bg-card text-left hover:border-accent"
-            >
-              {r.thumbnail_url ? (
-                <Image
-                  src={r.thumbnail_url}
-                  alt=""
-                  width={176}
-                  height={150}
-                  sizes="176px"
-                  className="aspect-[6/5] w-full bg-accent-soft object-cover"
-                />
-              ) : (
-                <span className="grid aspect-[6/5] w-full place-items-center bg-accent-soft">
-                  <MonoIllustration name="fork-and-knife-with-plate" size={56} tint="bg-accent-soft" />
-                </span>
-              )}
-              <span className="flex flex-1 flex-col gap-1 p-3">
-                <span className="line-clamp-2 text-sm font-bold">{r.title}</span>
-                <CardFacts minutes={r.total_minutes} tags={r.diet_tags} />
-                <span className="mt-auto flex items-center gap-1 text-xs text-muted">
-                  {opening === r.key ? (
-                    <>
-                      <Spinner /> Opening…
-                    </>
-                  ) : r.favorite_count > 0 ? (
-                    <>
-                      <HeartIcon filled className="h-3.5 w-3.5 text-accent" />
-                      {savedCountLabel(r.favorite_count)}
-                    </>
-                  ) : null}
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
-    </div>
+      <RecipeList recipes={shown} label="Your favorites" />
+      {recipes.length > PREVIEW && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="w-fit text-sm font-semibold text-accent-ink underline underline-offset-4"
+        >
+          {showAll ? "Show fewer" : `Show all ${recipes.length}`}
+        </button>
+      )}
+    </section>
   );
 }
 
