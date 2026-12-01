@@ -92,6 +92,16 @@ def popular_recipes(limit: int = 12) -> list[SharedRecipe]:
     return favorites.popular(max(1, min(limit, 50)))
 
 
+@router.get("/recipes/shared/{key}")
+def shared_recipe(key: str) -> SharedRecipe:
+    """A shared recipe by video key (tiktok:<id>), for share links: open it by
+    posting its `source_url` to /api/recipes, which loads instantly."""
+    recipe = favorites.shared(key)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="We couldn't find that recipe. It may have been removed.")
+    return recipe
+
+
 @router.get("/recipes/{recipe_id}")
 def get_recipe(recipe_id: str) -> Recipe:
     recipe = store.get_recipe(recipe_id)

@@ -69,6 +69,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
+  sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
 
   // Favorites: no accounts, just a device id and its sync code (src/lib/device.ts).
   createDevice: () => request<Device>("/devices", { method: "POST" }),
@@ -90,4 +91,11 @@ export function pathAfterCreate(job: Job): string {
 
 function favoritePath(deviceId: string, recipeKey: string) {
   return `/devices/${encodeURIComponent(deviceId)}/favorites/${encodeURIComponent(recipeKey)}`;
+}
+
+/** Share links use the video key (tiktok:<id> -> /r/tiktok/<id>), which never
+    changes; /recipes/<id> pages don't survive a backend restart. */
+export function sharePath(recipeKey: string): string {
+  const [platform, ...rest] = recipeKey.split(":");
+  return `/r/${encodeURIComponent(platform)}/${encodeURIComponent(rest.join(":"))}`;
 }

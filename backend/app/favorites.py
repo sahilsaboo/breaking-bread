@@ -217,3 +217,16 @@ def popular(limit: int = 12) -> list[SharedRecipe]:
         log.warning("Popular recipes call failed: %s", e)
         return []
     return [SharedRecipe(**r) for r in rows]
+
+
+def shared(key: str) -> SharedRecipe | None:
+    """One shared recipe by its video key (tiktok:<id>), for share links. None if
+    it isn't in the shared database (never processed, or cleaned up)."""
+    if not supabase.configured():
+        return None
+    try:
+        rows = _get_recipes("recipes", {"key": f"eq.{key}", "select": "{fields}"})
+    except supabase.SupabaseError as e:
+        log.warning("Shared recipe lookup failed for %s: %s", key, e)
+        return None
+    return SharedRecipe(**rows[0]) if rows else None

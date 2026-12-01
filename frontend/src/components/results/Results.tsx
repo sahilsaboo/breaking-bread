@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, type MealPlan } from "@/lib/api";
 
 import { FavoriteButton } from "../favorites/FavoriteButton";
+import { ShareButton } from "../ShareButton";
 import { Notice } from "../Notice";
 import { CostSummary } from "./CostSummary";
 import { GroceryList } from "./GroceryList";
@@ -56,7 +57,14 @@ export function Results({ recipeId, zip, owned }: { recipeId: string; zip: strin
             ? `Makes about ${plan.servings.value} servings (our guess, the video didn't say)`
             : `Makes ${plan.servings.value} servings`}
         </p>
-        {plan.recipe_key && <FavoriteButton recipeKey={plan.recipe_key} />}
+        {plan.recipe_key && (
+          <>
+            <FavoriteButton recipeKey={plan.recipe_key} />
+            <div className="mt-3">
+              <ShareButton recipeKey={plan.recipe_key} title={plan.title} />
+            </div>
+          </>
+        )}
       </header>
 
       <CostSummary plan={plan} />
