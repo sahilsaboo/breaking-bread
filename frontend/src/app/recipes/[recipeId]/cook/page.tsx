@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-
 import { CookMode } from "@/components/cook/CookMode";
 
 // Cook mode lives outside the (flow) group so it can use the full width:
@@ -7,10 +5,9 @@ import { CookMode } from "@/components/cook/CookMode";
 export default async function CookPage({ params, searchParams }: PageProps<"/recipes/[recipeId]/cook">) {
   const { recipeId } = await params;
   const { zip, owned, step, servings } = await searchParams;
-  if (typeof zip !== "string") redirect(`/recipes/${recipeId}/location`);
   const ownedIds = typeof owned === "string" && owned ? owned.split(",") : [];
   const servingsCount = typeof servings === "string" ? Number.parseInt(servings, 10) || null : null;
   const initialStep = typeof step === "string" ? Number.parseInt(step, 10) || 1 : 1;
 
-  return <CookMode recipeId={recipeId} zip={zip} owned={ownedIds} initialStep={initialStep} servings={servingsCount} />;
+  return <CookMode recipeId={recipeId} zip={typeof zip === "string" ? zip : ""} owned={ownedIds} initialStep={initialStep} servings={servingsCount} />;
 }

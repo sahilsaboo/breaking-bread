@@ -113,7 +113,7 @@ class MealPlan(BaseModel):
     recipe_id: str
     source_url: str | None
     title: str
-    zip_code: str
+    zip_code: str | None = Field(description="None means average US prices (the user skipped the ZIP)")
     servings: Servings
     ingredients: list[Ingredient]
     grocery_list: list[GroceryItem]
@@ -218,7 +218,9 @@ MAX_SERVINGS = 24
 
 
 class PlanRequest(BaseModel):
-    zip_code: str = Field(pattern=r"^\d{5}$")
+    zip_code: str | None = Field(
+        default=None, pattern=r"^\d{5}$", description="None when the user skips it: average US prices"
+    )
     owned_ingredient_ids: list[str] = []
     servings: int | None = Field(
         default=None, ge=1, le=MAX_SERVINGS, description="Scale the recipe to this many servings; None keeps the video's"
@@ -241,7 +243,9 @@ class WeekRecipeRequest(BaseModel):
 
 
 class WeekRequest(BaseModel):
-    zip_code: str = Field(pattern=r"^\d{5}$")
+    zip_code: str | None = Field(
+        default=None, pattern=r"^\d{5}$", description="None when the user skips it: average US prices"
+    )
     recipes: list[WeekRecipeRequest] = Field(min_length=1, max_length=MAX_WEEK_RECIPES)
     owned: list[str] = Field(default=[], description="WeekIngredient ids the user already has")
 
@@ -272,7 +276,7 @@ class WeekGroceryItem(BaseModel):
 
 
 class WeekPlan(BaseModel):
-    zip_code: str
+    zip_code: str | None = Field(description="None means average US prices (the user skipped the ZIP)")
     recipes: list[WeekRecipe]
     ingredients: list[WeekIngredient]
     grocery_list: list[WeekGroceryItem]

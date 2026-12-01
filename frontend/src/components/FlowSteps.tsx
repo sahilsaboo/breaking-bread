@@ -1,8 +1,10 @@
-const STEPS = ["Link", "Recipe", "Location", "Pantry", "Your plan"] as const;
+// The Location (ZIP) step is hidden until a real price source exists
+// (docs/decisions.md #19); prices are estimated averages meanwhile.
+const STEPS = ["Link", "Recipe", "Pantry", "Your plan"] as const;
 
 export type FlowStep = (typeof STEPS)[number];
 
-/** Progress through the five screens of the flow. */
+/** Progress through the screens of the flow. */
 export function FlowSteps({ current }: { current: FlowStep }) {
   const currentIndex = STEPS.indexOf(current);
   return (
