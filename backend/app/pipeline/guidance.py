@@ -183,8 +183,15 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
     A split step keeps the video clip of the step it came from; a merged step
     plays from the first merged step's start to the last one's end.
     """
+    return shorten_steps_mapped(steps)[0]
+
+
+def shorten_steps_mapped(steps: list[Step]) -> tuple[list[Step], list[tuple[int, int]]]:
+    """Like shorten_steps, plus where each new step came from: for new step n,
+    mapping[n - 1] is the (first, last) old step numbers, 1-based. Used to move
+    step tips (app/step_tips.py) onto the rewritten steps."""
     if not steps:
-        return steps
+        return steps, []
     old = [
         {
             "number": n,
@@ -199,8 +206,10 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
         effort="medium",
     )
     result = []
+    mapping: list[tuple[int, int]] = []
     for n, s in enumerate(draft.steps, start=1):
         first, last = s.from_step, max(s.from_step, s.to_step or s.from_step)
+        mapping.append((first, last))
         parents = steps[first - 1 : last] if 1 <= first and last <= len(steps) else []
         starts = [p.video_start_seconds for p in parents if p.video_start_seconds is not None]
         ends = [p.video_end_seconds for p in parents if p.video_end_seconds is not None]
@@ -218,7 +227,7 @@ def shorten_steps(steps: list[Step]) -> list[Step]:
                 video_end_seconds=ends[-1] if starts and ends else None,
             )
         )
-    return result
+    return result, mapping
 
 
 # --- Steps for a different serving count (portion scaling) -------------------

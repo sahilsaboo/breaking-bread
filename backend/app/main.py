@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, cookalong, favorites, ratings, scaling, search, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
@@ -34,6 +34,7 @@ from app.models import (  # noqa: E402
     MyRating,
     NewCookAlong,
     NewComment,
+    NewStepTip,
     PlanRequest,
     RatingRequest,
     Recipe,
@@ -42,6 +43,7 @@ from app.models import (  # noqa: E402
     SearchResult,
     SharedRecipe,
     Step,
+    StepTip,
     WeekPlan,
     WeekRequest,
 )
@@ -185,7 +187,7 @@ def plan_week(body: WeekRequest) -> WeekPlan:
 def _favorites_call(fn, *args):
     try:
         return fn(*args)
-    except (comments.Rejected, cookalong.Rejected) as e:
+    except (comments.Rejected, cookalong.Rejected, step_tips.Rejected) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except favorites.NotFound as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -211,6 +213,27 @@ def add_comment(device_id: str, body: NewComment) -> Comment:
 @router.delete("/devices/{device_id}/comments/{comment_id}", status_code=204)
 def delete_comment(device_id: str, comment_id: str) -> None:
     _favorites_call(comments.delete, device_id, comment_id)
+
+
+# --- Step-by-step tips (docs/decisions.md #22) -----------------------------------
+
+
+@router.get("/recipes/shared/{key}/step-tips")
+def list_step_tips(key: str, steps_version: int, device_id: str | None = None) -> list[StepTip]:
+    """Tips for this version of the recipe's steps, newest first; cook mode groups them by step.
+    Pass `device_id` to mark the caller's own as `mine`."""
+    return _favorites_call(step_tips.list_tips, key, steps_version, device_id)
+
+
+@router.post("/devices/{device_id}/step-tips", status_code=201)
+def add_step_tip(device_id: str, body: NewStepTip) -> StepTip:
+    """Screened before it's stored (app/moderation.py); 422 with a plain reason if it can't be posted."""
+    return _favorites_call(step_tips.add, device_id, body)
+
+
+@router.delete("/devices/{device_id}/step-tips/{tip_id}", status_code=204)
+def delete_step_tip(device_id: str, tip_id: str) -> None:
+    _favorites_call(step_tips.delete, device_id, tip_id)
 
 
 # --- Social cook-along (docs/decisions.md #20) ---------------------------------

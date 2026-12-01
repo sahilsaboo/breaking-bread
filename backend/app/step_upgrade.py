@@ -17,9 +17,9 @@ import os
 import threading
 from dataclasses import replace
 
-from app import cache, thumbnails
+from app import cache, favorites, step_tips, thumbnails
 from app.adapters import claude, supabase
-from app.pipeline.guidance import shorten_steps
+from app.pipeline.guidance import shorten_steps_mapped
 from app.pipeline.result import STEPS_VERSION, Extraction
 
 log = logging.getLogger(__name__)
@@ -29,16 +29,27 @@ def needs_upgrade(data: dict) -> bool:
     return data.get("steps_version", 1) < STEPS_VERSION
 
 
-def upgrade(extraction: Extraction) -> Extraction:
+def upgrade_mapped(extraction: Extraction) -> tuple[Extraction, list[tuple[int, int]] | None]:
+    """The upgraded extraction, plus where each new step came from (None if unchanged)."""
     if extraction.steps_version >= STEPS_VERSION:
-        return extraction
-    return replace(extraction, steps=shorten_steps(extraction.steps), steps_version=STEPS_VERSION)
+        return extraction, None
+    steps, mapping = shorten_steps_mapped(extraction.steps)
+    return replace(extraction, steps=steps, steps_version=STEPS_VERSION), mapping
+
+
+def upgrade(extraction: Extraction) -> Extraction:
+    return upgrade_mapped(extraction)[0]
+
+
+def upgrade_data_mapped(data: dict) -> tuple[dict, list[tuple[int, int]] | None]:
+    e, mapping = upgrade_mapped(cache._load(json.dumps(data), data.get("recipe", {}).get("id", "upgrade")))
+    new = {**data, "steps_version": e.steps_version, "steps": [s.model_dump(mode="json") for s in e.steps]}
+    return new, mapping
 
 
 def upgrade_data(data: dict) -> dict:
     """A stored extraction (cache JSON) with its steps upgraded; other keys untouched."""
-    e = upgrade(cache._load(json.dumps(data), data.get("recipe", {}).get("id", "upgrade")))
-    return {**data, "steps_version": e.steps_version, "steps": [s.model_dump(mode="json") for s in e.steps]}
+    return upgrade_data_mapped(data)[0]
 
 
 def upgrade_shared() -> int:
@@ -51,12 +62,22 @@ def upgrade_shared() -> int:
         if not needs_upgrade(row["data"]):
             continue
         try:
-            new = upgrade_data(row["data"])
+            old_version = row["data"].get("steps_version", 1)
+            new, mapping = upgrade_data_mapped(row["data"])
             # PATCH only `data`, so last_used_at and favorite_count stay as they were.
             supabase.request(
                 "PATCH", "recipes", params={"key": f"eq.{row['key']}"}, json={"data": new}, prefer="return=minimal"
             )
             done += 1
+            if mapping:
+                # Step tips point at step numbers; move them onto the rewritten steps.
+                try:
+                    moved = step_tips.remap(row["key"], old_version, new["steps_version"], mapping)
+                    if moved:
+                        log.info("Moved %d step tip(s) for %s", moved, row["key"])
+                except favorites.FavoritesUnavailable as e:
+                    # Most likely migration 0007 hasn't been run; the steps upgrade still stands.
+                    log.warning("Couldn't move step tips for %s: %s", row["key"], e)
             log.info("Upgraded steps for %s (%d -> %d steps)", row["key"], len(row["data"]["steps"]), len(new["steps"]))
         except (claude.ClaudeError, supabase.SupabaseError, ValueError, KeyError) as e:
             log.warning("Step upgrade failed for %s: %s", row["key"], e)
