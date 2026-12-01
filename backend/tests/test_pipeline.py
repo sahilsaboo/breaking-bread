@@ -501,7 +501,7 @@ def test_job_usage_totals_every_call_including_parallel_ones(fakes, monkeypatch,
     import json
 
     summary = json.loads(log_path.read_text(encoding="utf-8").splitlines()[-1])
-    assert summary["claude_calls"] == 3
-    assert summary["output_tokens"] == 6000 and summary["thinking_tokens"] == 1500
-    # 3 calls x (1,000 in at $4/M + 2,000 out at $20/M)
-    assert summary["est_list_price_usd"] == pytest.approx(3 * (0.004 + 0.04))
+    assert summary["claude_calls"] == 4  # structure, steps, estimates, facts
+    assert summary["output_tokens"] == 8000 and summary["thinking_tokens"] == 2000
+    # 4 calls x (1,000 in at $4/M + 2,000 out at $20/M)
+    assert summary["est_list_price_usd"] == pytest.approx(4 * (0.004 + 0.04))
