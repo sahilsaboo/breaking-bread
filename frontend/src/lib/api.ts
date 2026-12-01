@@ -139,10 +139,12 @@ export const api = {
       method: "DELETE",
     }),
   planWeek: (body: WeekRequest) => request<WeekPlan>("/week", { method: "POST", body: JSON.stringify(body) }),
-  popularRecipes: (filters: RecipeFilter[] = []) =>
-    request<SharedRecipe[]>(
-      `/recipes/popular${filters.length ? `?${new URLSearchParams(filters.map((f) => ["filter", f]))}` : ""}`,
-    ),
+  popularRecipes: (filters: RecipeFilter[] = [], limit?: number) => {
+    const params = new URLSearchParams(filters.map((f) => ["filter", f]));
+    if (limit) params.set("limit", String(limit));
+    const query = params.toString();
+    return request<SharedRecipe[]>(`/recipes/popular${query ? `?${query}` : ""}`);
+  },
   searchRecipes: (q: string) => request<SearchResult[]>(`/recipes/search?${new URLSearchParams({ q })}`),
   sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
 
