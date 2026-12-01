@@ -6,6 +6,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { api, type Device } from "./api";
 
 const STORAGE_KEY = "breaking-bread-device";
+// The device this browser used before its last switch, so a wrong code can be undone.
+const PREVIOUS_KEY = "breaking-bread-previous-device";
 const CHANGED = "breaking-bread-device-changed";
 
 function raw(): string | null {
@@ -61,4 +63,24 @@ export async function ensureDevice(): Promise<Device> {
   const device = await api.createDevice();
   saveDevice(device);
   return device;
+}
+
+export function previousDevice(): Device | null {
+  try {
+    return parse(localStorage.getItem(PREVIOUS_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** Use `next` from now on, remembering the current device so the user can switch back. */
+export function switchDevice(next: Device) {
+  const current = savedDevice();
+  try {
+    if (current && current.device_id !== next.device_id) localStorage.setItem(PREVIOUS_KEY, JSON.stringify(current));
+    else if (!current) localStorage.removeItem(PREVIOUS_KEY);
+  } catch {
+    // Without storage there's nothing to switch back to.
+  }
+  saveDevice(next);
 }
