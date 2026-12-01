@@ -310,8 +310,6 @@ Reaction = Literal["done", "help", "nice"]
 class CookAlongMember(BaseModel):
     id: str
     name: str
-    step: int = Field(description="1-based step this person is on")
-    done: bool
     reaction: Reaction | None = Field(default=None, description="Only while recent (the last minute)")
     reaction_at: str | None = None
     online: bool = Field(description="Checked in within the last 30 seconds")
@@ -323,6 +321,9 @@ class CookAlong(BaseModel):
     title: str
     source_url: str
     servings: int | None
+    step: int = Field(description="The shared screen's step, 1-based; one past the last step means finished")
+    step_updated_at: str = Field(description="Changes whenever anyone moves the step; compare to know when to follow")
+    step_updated_by: str | None = Field(default=None, description="Name of whoever moved it last")
     expires_at: str
     members: list[CookAlongMember]
 
@@ -345,6 +346,5 @@ class CookAlongSeat(BaseModel):
 
 
 class CookAlongUpdate(BaseModel):
-    step: int | None = Field(default=None, ge=1, le=200)
-    done: bool | None = None
+    step: int | None = Field(default=None, ge=1, le=201, description="Move everyone's screen to this step")
     reaction: Reaction | None = None

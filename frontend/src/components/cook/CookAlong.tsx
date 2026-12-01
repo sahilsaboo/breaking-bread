@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, type CookAlong } from "@/lib/api";
 import { cookAlongUrl, forgetSeat, REACTIONS, saveName, savedName, saveSeat, seatFor } from "@/lib/cookalong";
 
-const POLL_MS = 3000;
+const POLL_MS = 2000;
 
 /** "Cook with friends": start a room for this recipe and get a link to share. */
 export function StartCookAlong({
@@ -77,35 +77,54 @@ export function StartCookAlong({
 }
 
 /**
- * Who's cooking along: each person's step, who's finished, and quick
- * reactions. Checks in every few seconds with your own step.
+ * The shared screen (docs/decisions.md #20): everyone in the room sees the same
+ * step, and anyone can move it forward or back; the last move wins. This strip
+ * checks in every couple of seconds, follows moves made by others
+ * (`onRemoteStep`), and sends this person's own moves. It also shows who's
+ * here and quick reactions.
  */
 export function CookAlongStrip({
   code,
   step,
-  done,
+  onRemoteStep,
   onLeave,
 }: {
   code: string;
+  /** This screen's step, 1-based; one past the last step means finished. */
   step: number;
-  done: boolean;
+  onRemoteStep: (step: number) => void;
   onLeave: () => void;
 }) {
   const [memberId, setMemberId] = useState<string | null>(() => seatFor(code));
   const [room, setRoom] = useState<CookAlong | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // The last shared move this screen has applied. Null until the first check-in,
+  // so a fresh screen joins the room's step instead of resetting it.
+  const applied = useRef<{ at: string; step: number } | null>(null);
+  const stepRef = useRef(step);
+  const follow = useRef(onRemoteStep);
+  useEffect(() => {
+    stepRef.current = step;
+    follow.current = onRemoteStep;
+  }, [step, onRemoteStep]);
 
-  // Check in now and every few seconds, with your step; without a seat, just watch.
+  function accept(next: CookAlong) {
+    setRoom(next);
+    setError(null);
+    if (applied.current?.at !== next.step_updated_at) {
+      applied.current = { at: next.step_updated_at, step: next.step };
+      if (next.step !== stepRef.current) follow.current(next.step);
+    }
+  }
+
+  // Check in now and every couple of seconds; without a seat, just watch.
   useEffect(() => {
     let cancelled = false;
     async function tick() {
       try {
-        const next = memberId ? await api.checkIn(code, memberId, { step, done }) : await api.cookAlong(code);
-        if (!cancelled) {
-          setRoom(next);
-          setError(null);
-        }
+        const next = memberId ? await api.checkIn(code, memberId, {}) : await api.cookAlong(code);
+        if (!cancelled) accept(next);
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 404 && memberId && /not in this/.test(err.message)) {
@@ -122,12 +141,26 @@ export function CookAlongStrip({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [code, memberId, step, done]);
+  }, [code, memberId]);
+
+  // This person moved the screen: move everyone's.
+  useEffect(() => {
+    if (!memberId || !applied.current || applied.current.step === step) return;
+    applied.current = { ...applied.current, step }; // don't bounce back while the move is in flight
+    let cancelled = false;
+    api
+      .checkIn(code, memberId, { step })
+      .then((next) => !cancelled && accept(next))
+      .catch(() => undefined); // the next check-in catches up
+    return () => {
+      cancelled = true;
+    };
+  }, [code, memberId, step]);
 
   async function react(reaction: keyof typeof REACTIONS) {
     if (!memberId) return;
     try {
-      setRoom(await api.checkIn(code, memberId, { step, done, reaction }));
+      accept(await api.checkIn(code, memberId, { reaction }));
     } catch {
       // The next check-in will catch up.
     }
@@ -152,6 +185,7 @@ export function CookAlongStrip({
   if (error && !room) return <p className="text-sm text-danger">{error}</p>;
   if (!room) return <p className="text-sm text-muted">Joining the cook-along…</p>;
 
+  const me = room.members.find((m) => m.id === memberId);
   return (
     <section aria-label="Cook-along" className="card flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -169,6 +203,12 @@ export function CookAlongStrip({
           Leave
         </button>
       </div>
+      <p className="text-sm text-muted" aria-live="polite">
+        Everyone sees the same step, and anyone can move it.
+        {room.step_updated_by && room.step_updated_by !== me?.name && (
+          <> Last move: {room.step_updated_by}.</>
+        )}
+      </p>
 
       <ul className="flex flex-wrap gap-2" aria-label="Who's cooking">
         {room.members.map((m) => {
@@ -182,14 +222,15 @@ export function CookAlongStrip({
             >
               <span className={`size-2 rounded-full ${m.online ? "bg-success" : "bg-border"}`} aria-hidden />
               <span className="font-bold">{you ? `${m.name} (you)` : m.name}</span>
-              <span className="text-muted">{m.done ? "finished" : `step ${m.step}`}</span>
+              {!m.online && <span className="text-xs text-muted">away</span>}
               {/* The backend only sends reactions from the last minute. */}
               {m.reaction && (
-                <span className={`rounded-full px-2 text-xs font-bold ${m.reaction === "help" ? "bg-warn-soft text-warn" : "bg-sorbet-soft text-sorbet-ink"}`}>
-                  {REACTIONS[m.reaction!]}
+                <span
+                  className={`rounded-full px-2 text-xs font-bold ${m.reaction === "help" ? "bg-warn-soft text-warn" : "bg-sorbet-soft text-sorbet-ink"}`}
+                >
+                  {REACTIONS[m.reaction]}
                 </span>
               )}
-              {!m.online && <span className="text-xs text-muted">away</span>}
             </li>
           );
         })}

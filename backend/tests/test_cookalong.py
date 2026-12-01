@@ -23,12 +23,20 @@ def test_start_join_and_follow_along(fakes, db):  # noqa: F811
     assert [m["name"] for m in seat["room"]["members"]] == ["Sam"]
 
     friend = client.post(f"/api/cookalongs/{code.lower()}/members", json={"name": "Alex"}).json()["member_id"]
-    room = client.patch(f"/api/cookalongs/{code}/members/{friend}", json={"step": 4, "reaction": "help"}).json()
-    alex = next(m for m in room["members"] if m["name"] == "Alex")
-    assert alex["step"] == 4 and alex["reaction"] == "help" and alex["online"] and alex["reaction_at"]
+    assert seat["room"]["step"] == 1
 
-    room = client.patch(f"/api/cookalongs/{code}/members/{host}", json={"done": True}).json()
-    assert next(m for m in room["members"] if m["name"] == "Sam")["done"] is True
+    # No leader: either person moves the shared screen, forward or back.
+    room = client.patch(f"/api/cookalongs/{code}/members/{friend}", json={"step": 4, "reaction": "help"}).json()
+    assert room["step"] == 4 and room["step_updated_by"] == "Alex"
+    alex = next(m for m in room["members"] if m["name"] == "Alex")
+    assert alex["reaction"] == "help" and alex["online"] and alex["reaction_at"]
+    moved_at = room["step_updated_at"]
+
+    room = client.patch(f"/api/cookalongs/{code}/members/{host}", json={"step": 3}).json()
+    assert room["step"] == 3 and room["step_updated_by"] == "Sam" and room["step_updated_at"] >= moved_at
+
+    # A plain check-in doesn't move anything.
+    assert client.patch(f"/api/cookalongs/{code}/members/{friend}", json={}).json()["step"] == 3
 
     assert client.delete(f"/api/cookalongs/{code}/members/{friend}").status_code == 204
     assert [m["name"] for m in client.get(f"/api/cookalongs/{code}").json()["members"]] == ["Sam"]

@@ -1108,6 +1108,28 @@
             ],
             "title": "Servings"
           },
+          "step": {
+            "type": "integer",
+            "title": "Step",
+            "description": "The shared screen's step, 1-based; one past the last step means finished"
+          },
+          "step_updated_at": {
+            "type": "string",
+            "title": "Step Updated At",
+            "description": "Changes whenever anyone moves the step; compare to know when to follow"
+          },
+          "step_updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Updated By",
+            "description": "Name of whoever moved it last"
+          },
           "expires_at": {
             "type": "string",
             "title": "Expires At"
@@ -1127,6 +1149,8 @@
           "title",
           "source_url",
           "servings",
+          "step",
+          "step_updated_at",
           "expires_at",
           "members"
         ],
@@ -1141,15 +1165,6 @@
           "name": {
             "type": "string",
             "title": "Name"
-          },
-          "step": {
-            "type": "integer",
-            "title": "Step",
-            "description": "1-based step this person is on"
-          },
-          "done": {
-            "type": "boolean",
-            "title": "Done"
           },
           "reaction": {
             "anyOf": [
@@ -1189,8 +1204,6 @@
         "required": [
           "id",
           "name",
-          "step",
-          "done",
           "online"
         ],
         "title": "CookAlongMember"
@@ -1219,25 +1232,15 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 200.0,
+                "maximum": 201.0,
                 "minimum": 1.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Step"
-          },
-          "done": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Done"
+            "title": "Step",
+            "description": "Move everyone's screen to this step"
           },
           "reaction": {
             "anyOf": [

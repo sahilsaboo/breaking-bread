@@ -1,12 +1,14 @@
-"""Social cook-along: friends cook one recipe at the same time, each at their
-own pace, and see where everyone is (docs/decisions.md #20).
+"""Social cook-along: friends cook one recipe on one shared screen
+(docs/decisions.md #20).
 
-A room is a 6-character code for a shared recipe (and serving size). Members
-are just a first name and the step they're on; there are no accounts. Each
-browser keeps its member id for the room and checks in every few seconds
-(`touch`), which keeps "online" honest and updates its step. Rooms expire
-after a day (supabase/migrations/0005). Everything goes through the backend's
-secret key, like favorites.
+A room is a 6-character code for a shared recipe (and serving size) with one
+current step. Anyone in the room can move it forward or back; there's no
+leader, and the last move wins. Members are just a first name; there are no
+accounts. Each browser keeps its member id for the room and checks in every
+couple of seconds (`touch`), which keeps "online" honest, sends a step change
+when that person moved, and returns the room so everyone follows along. Rooms
+expire after a day (supabase/migrations/0005). Everything goes through the
+backend's secret key, like favorites.
 """
 
 import secrets
@@ -61,7 +63,10 @@ def _parse(ts: str) -> datetime:
 def room(code: str) -> CookAlong:
     code = _code(code)
     rows = favorites._call(
-        "GET", "cookalongs", params={"code": f"eq.{code}", "select": "code,recipe_key,servings,expires_at,recipes(title,source_url)"}
+        "GET", "cookalongs", params={
+            "code": f"eq.{code}",
+            "select": "code,recipe_key,servings,step,step_updated_at,step_updated_by,expires_at,recipes(title,source_url)",
+        },
     )
     if not rows or _parse(rows[0]["expires_at"]) < _now():
         raise NotFound("This cook-along has ended. Start a new one from the recipe.")
@@ -77,13 +82,14 @@ def room(code: str) -> CookAlong:
         title=(r.get("recipes") or {}).get("title", ""),
         source_url=(r.get("recipes") or {}).get("source_url", ""),
         servings=r.get("servings"),
+        step=r.get("step") or 1,
+        step_updated_at=r.get("step_updated_at") or r["expires_at"],
+        step_updated_by=r.get("step_updated_by"),
         expires_at=r["expires_at"],
         members=[
             CookAlongMember(
                 id=m["id"],
                 name=m["name"],
-                step=m["step"],
-                done=m["done"],
                 # Only recent reactions, so browsers don't need their own clock to hide old ones.
                 reaction=m.get("reaction") if m.get("reaction_at") and _parse(m["reaction_at"]) >= fresh else None,
                 reaction_at=m.get("reaction_at") if m.get("reaction_at") and _parse(m["reaction_at"]) >= fresh else None,
@@ -128,17 +134,22 @@ def join(code: str, body: JoinCookAlong) -> CookAlongSeat:
 
 
 def touch(code: str, member_id: str, update: CookAlongUpdate) -> CookAlong:
-    """Check in (keeps you "online"), and save your step, done, or reaction."""
+    """Check in (keeps you "online"); move everyone's step, or send a reaction."""
     code, member_id = _code(code), _member_id(member_id)
-    if not favorites._call(
-        "GET", "cookalong_members", params={"id": f"eq.{member_id}", "code": f"eq.{code}", "select": "id"}
-    ):
+    me = favorites._call(
+        "GET", "cookalong_members", params={"id": f"eq.{member_id}", "code": f"eq.{code}", "select": "id,name"}
+    )
+    if not me:
         raise NotFound("You're not in this cook-along.")
-    patch: dict = {"last_seen_at": _now().isoformat()}
     if update.step is not None:
-        patch["step"] = update.step
-    if update.done is not None:
-        patch["done"] = update.done
+        favorites._call(
+            "PATCH",
+            "cookalongs",
+            params={"code": f"eq.{code}"},
+            json={"step": update.step, "step_updated_at": _now().isoformat(), "step_updated_by": me[0]["name"]},
+            prefer="return=minimal",
+        )
+    patch: dict = {"last_seen_at": _now().isoformat()}
     if update.reaction is not None:
         patch["reaction"] = update.reaction
         patch["reaction_at"] = _now().isoformat()

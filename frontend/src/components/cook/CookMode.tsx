@@ -121,6 +121,9 @@ export function CookMode({
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, index]);
 
+  // Someone else in the cook-along moved the shared screen (1-based; total + 1 = finished).
+  const followRoom = useCallback((step: number) => goTo(step - 1), [goTo]);
+
   function setRoom(code: string | null) {
     setRoomCode(code);
     const params = new URLSearchParams(window.location.search);
@@ -192,8 +195,8 @@ export function CookMode({
         {roomCode ? (
           <CookAlongStrip
             code={roomCode}
-            step={Math.min(index + 1, total)}
-            done={done}
+            step={Math.min(index, total) + 1}
+            onRemoteStep={followRoom}
             onLeave={() => setRoom(null)}
           />
         ) : (

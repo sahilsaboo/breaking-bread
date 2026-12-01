@@ -77,6 +77,9 @@ class FakeSupabase:
             now = datetime.now(UTC)
             if table == "cookalongs":
                 new.setdefault("created_at", now.isoformat())
+                new.setdefault("step", 1)
+                new.setdefault("step_updated_at", now.isoformat())
+                new.setdefault("step_updated_by", None)
                 new.setdefault("expires_at", (now + timedelta(days=1)).isoformat())
             if table == "cookalong_members":
                 new.setdefault("id", f"20000000-0000-4000-8000-{len(rows):012d}")

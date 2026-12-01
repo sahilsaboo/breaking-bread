@@ -443,6 +443,21 @@ export interface components {
             source_url: string;
             /** Servings */
             servings: number | null;
+            /**
+             * Step
+             * @description The shared screen's step, 1-based; one past the last step means finished
+             */
+            step: number;
+            /**
+             * Step Updated At
+             * @description Changes whenever anyone moves the step; compare to know when to follow
+             */
+            step_updated_at: string;
+            /**
+             * Step Updated By
+             * @description Name of whoever moved it last
+             */
+            step_updated_by?: string | null;
             /** Expires At */
             expires_at: string;
             /** Members */
@@ -454,13 +469,6 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /**
-             * Step
-             * @description 1-based step this person is on
-             */
-            step: number;
-            /** Done */
-            done: boolean;
             /**
              * Reaction
              * @description Only while recent (the last minute)
@@ -485,10 +493,11 @@ export interface components {
         };
         /** CookAlongUpdate */
         CookAlongUpdate: {
-            /** Step */
+            /**
+             * Step
+             * @description Move everyone's screen to this step
+             */
             step?: number | null;
-            /** Done */
-            done?: boolean | null;
             /** Reaction */
             reaction?: ("done" | "help" | "nice") | null;
         };
