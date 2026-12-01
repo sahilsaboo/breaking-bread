@@ -83,6 +83,11 @@ export function RecipePreview({ recipeId }: { recipeId: string }) {
         <Link href={`/recipes/${recipeId}/pantry?zip=`} className="btn-primary">
           Looks right. Next: what do you already have?
         </Link>
+        {/* For people who already have everything, or are making a favorite again. Cook mode's
+            "Back to my plan" still leads to the grocery list. */}
+        <Link href={`/recipes/${recipeId}/cook?zip=`} className="btn-secondary">
+          Already have everything? Go straight to cooking
+        </Link>
         <Link href="/new" className="text-center text-sm text-muted underline underline-offset-4">
           Not the right recipe? Try another video
         </Link>
