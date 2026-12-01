@@ -39,11 +39,15 @@ function TermButton({ label, definition }: { label: string; definition: string }
   const id = useId();
   const open = hovered || pinned;
 
-  // Close a tapped-open tooltip on Escape or a tap anywhere else.
+  // Escape always closes it (even while the mouse or focus is on the word);
+  // a tap anywhere else closes one that was tapped open.
   useEffect(() => {
-    if (!pinned) return;
+    if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setPinned(false);
+      if (e.key === "Escape") {
+        setPinned(false);
+        setHovered(false);
+      }
     }
     function onPointer(e: PointerEvent) {
       if (!wrapper.current?.contains(e.target as Node)) setPinned(false);
@@ -54,7 +58,7 @@ function TermButton({ label, definition }: { label: string; definition: string }
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [pinned]);
+  }, [open]);
 
   return (
     <span
