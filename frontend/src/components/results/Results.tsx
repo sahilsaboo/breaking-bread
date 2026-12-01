@@ -84,7 +84,7 @@ export function Results({
     // tips on the right. Once the header scrolls away the columns fill the window and
     // each scrolls on its own. Phones: one column with normal page scrolling.
     // "Start cooking" always floats across the bottom, so the page leaves room for it.
-    <div className="flex flex-col gap-8 pb-28">
+    <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-3xl font-extrabold tracking-tight text-balance">{plan.title}</h1>
         <p className="mt-2 text-sm text-muted">
@@ -148,6 +148,10 @@ export function Results({
       </div>
 
       <StartCookingBar href={`/recipes/${recipeId}/cook?${query()}`} />
+      {/* Room under the content for the floating bar. On wide screens the pinned columns
+          already stop above it, and any more space below them would let the page push
+          them up past the top of the window (sticky can't outlast its parent). */}
+      <div aria-hidden className="h-10 lg:hidden" />
     </div>
   );
 }
