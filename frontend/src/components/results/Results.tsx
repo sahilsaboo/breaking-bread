@@ -8,6 +8,7 @@ import { api, ApiError, type MealPlan } from "@/lib/api";
 
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
+import { RecipeComments } from "../comments/RecipeComments";
 import { AddToWeekButton } from "../week/AddToWeekButton";
 import { Notice } from "../Notice";
 import { CostSummary } from "./CostSummary";
@@ -125,6 +126,8 @@ export function Results({
         steps={plan.steps}
         href={`/recipes/${recipeId}/cook?${query()}`}
       />
+
+      {plan.recipe_key && <RecipeComments recipeKey={plan.recipe_key} />}
 
       <div className="flex flex-wrap gap-3 border-t border-border pt-6">
         <Link href={`/recipes/${recipeId}/pantry?zip=${zip}`} className="btn-secondary">
