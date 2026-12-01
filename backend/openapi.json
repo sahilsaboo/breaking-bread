@@ -379,6 +379,45 @@
         }
       }
     },
+    "/api/week": {
+      "post": {
+        "summary": "Plan Week",
+        "description": "Meal prep: one grocery list and cost for several shared recipes, each at\nits own servings. Call with no `owned` first to list the combined\ningredients for the pantry check.",
+        "operationId": "plan_week_api_week_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -1564,6 +1603,235 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WeekGroceryItem": {
+        "properties": {
+          "ingredient_id": {
+            "type": "string",
+            "title": "Ingredient Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "packages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Packages"
+          },
+          "line_total": {
+            "type": "number",
+            "title": "Line Total"
+          },
+          "recipes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "name",
+          "product",
+          "packages",
+          "line_total",
+          "recipes"
+        ],
+        "title": "WeekGroceryItem"
+      },
+      "WeekIngredient": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Same ingredient across recipes shares one id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "recipes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Titles of the recipes that use it"
+          },
+          "staple": {
+            "type": "boolean",
+            "title": "Staple"
+          },
+          "owned": {
+            "type": "boolean",
+            "title": "Owned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "recipes",
+          "staple",
+          "owned"
+        ],
+        "title": "WeekIngredient"
+      },
+      "WeekPlan": {
+        "properties": {
+          "zip_code": {
+            "type": "string",
+            "title": "Zip Code"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/WeekRecipe"
+            },
+            "type": "array",
+            "title": "Recipes"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/WeekIngredient"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "grocery_list": {
+            "items": {
+              "$ref": "#/components/schemas/WeekGroceryItem"
+            },
+            "type": "array",
+            "title": "Grocery List"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/Costs",
+            "description": "Trip for the whole week; per_meal is the average per serving"
+          },
+          "total_servings": {
+            "type": "integer",
+            "title": "Total Servings"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Keys that couldn't be found (removed or never shared)",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "zip_code",
+          "recipes",
+          "ingredients",
+          "grocery_list",
+          "costs",
+          "total_servings"
+        ],
+        "title": "WeekPlan"
+      },
+      "WeekRecipe": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings"
+          },
+          "per_meal": {
+            "type": "number",
+            "title": "Per Meal",
+            "description": "Approximate cost of one serving"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "source_url",
+          "servings",
+          "per_meal"
+        ],
+        "title": "WeekRecipe"
+      },
+      "WeekRecipeRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Shared recipe key, e.g. tiktok:<id>"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "WeekRecipeRequest"
+      },
+      "WeekRequest": {
+        "properties": {
+          "zip_code": {
+            "type": "string",
+            "pattern": "^\\d{5}$",
+            "title": "Zip Code"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/WeekRecipeRequest"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Recipes"
+          },
+          "owned": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Owned",
+            "description": "WeekIngredient ids the user already has",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "zip_code",
+          "recipes"
+        ],
+        "title": "WeekRequest"
       }
     }
   }

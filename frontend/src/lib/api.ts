@@ -14,6 +14,8 @@ export type CreateRecipeRequest = Schemas["CreateRecipeRequest"];
 export type PlanRequest = Schemas["PlanRequest"];
 export type SharedRecipe = Schemas["SharedRecipe"];
 export type SearchResult = Schemas["SearchResult"];
+export type WeekPlan = Schemas["WeekPlan"];
+export type WeekRequest = Schemas["WeekRequest"];
 export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
 
@@ -74,6 +76,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ servings }),
     }),
+  planWeek: (body: WeekRequest) => request<WeekPlan>("/week", { method: "POST", body: JSON.stringify(body) }),
   popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),
   searchRecipes: (q: string) => request<SearchResult[]>(`/recipes/search?${new URLSearchParams({ q })}`),
   sharedRecipe: (key: string) => request<SharedRecipe>(`/recipes/shared/${encodeURIComponent(key)}`),
