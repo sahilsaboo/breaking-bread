@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 export function HeaderTagline() {
   if (usePathname() !== "/") return null;
   return (
-    <p className="min-w-0 flex-1 text-center text-lg leading-tight font-extrabold tracking-tight text-balance text-accent-fg sm:text-2xl">
+    // The header's middle column (app/layout.tsx), centered on the page.
+    <p className="col-start-2 max-w-[16ch] text-center text-lg leading-tight font-extrabold tracking-tight text-balance text-accent-fg sm:max-w-none sm:text-2xl">
       What&apos;s Cookin Good Lookin?
     </p>
   );
