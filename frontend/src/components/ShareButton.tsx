@@ -34,19 +34,71 @@ export function ShareButton({ recipeKey, title, centered = false }: { recipeKey:
     }
   }
 
+  // Icon-only pills: the share and link icons are widely understood, and each has
+  // a name for screen readers and a hover label.
+  const pill = "btn-secondary size-11 p-0";
   return (
     <div className={`flex flex-col gap-1 ${centered ? "items-center" : ""}`}>
       <div className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
         {canShare && (
-          <button type="button" className="btn-secondary" onClick={share}>
-            Share with a friend
+          <button type="button" className={pill} onClick={share} aria-label="Share with a friend" title="Share with a friend">
+            <ShareIcon />
           </button>
         )}
-        <button type="button" className="btn-secondary" onClick={copy} aria-live="polite">
-          {copied ? "✓ Link copied" : "Copy link"}
+        <button
+          type="button"
+          className={pill}
+          onClick={copy}
+          aria-label={copied ? "Link copied" : "Copy link"}
+          title={copied ? "Link copied" : "Copy link"}
+        >
+          {copied ? <CheckIcon /> : <LinkIcon />}
         </button>
+        <span className="sr-only" aria-live="polite">
+          {copied ? "Link copied" : ""}
+        </span>
       </div>
       {error && <p className="text-sm break-all text-muted">{error}</p>}
     </div>
+  );
+}
+
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  className: "size-5 text-accent-ink",
+  "aria-hidden": true,
+};
+
+/** Arrow up out of a tray: the usual "share" icon. */
+function ShareIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+      <path d="M16 6l-4-4-4 4" />
+      <path d="M12 2v13" />
+    </svg>
+  );
+}
+
+/** Two chain links: the usual "copy link" icon. */
+function LinkIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   );
 }
