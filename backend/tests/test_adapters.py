@@ -19,15 +19,23 @@ def mp4(format_id, height, acodec="aac"):
     return {"format_id": format_id, "url": "https://x/" + format_id, "ext": "mp4", "height": height, "width": height, "vcodec": "h264", "acodec": acodec, "tbr": height}
 
 
-def test_download_prefers_audio_only():
-    audio = {"format_id": "audio", "url": "https://x/a", "ext": "m4a", "vcodec": "none", "acodec": "aac", "abr": 128}
-    assert pick([mp4("hd", 1080), audio]) == "audio"
+def audio_only():
+    return {"format_id": "audio", "url": "https://x/a", "ext": "mp3", "vcodec": "none", "acodec": "mp3", "abr": 128}
 
 
-def test_download_falls_back_to_smallest_video_with_sound():
-    # TikTok usually serves only combined mp4s.
-    formats = [mp4("hd", 1080), mp4("sd", 540), mp4("silent", 240, acodec="none")]
+def test_download_takes_the_smallest_video_with_sound():
+    # TikTok offers an audio-only mp3 too, but the card picture needs frames.
+    formats = [audio_only(), mp4("hd", 1080), mp4("sd", 540), mp4("silent", 240, acodec="none")]
     assert pick(formats) == "sd"
+
+
+def test_download_skips_formats_with_no_size():
+    unsized = {**mp4("download", 0), "height": None, "width": None, "tbr": None}
+    assert pick([unsized, mp4("sd", 540)]) == "sd"
+
+
+def test_download_falls_back_to_audio_only():
+    assert pick([audio_only(), mp4("silent", 720, acodec="none")]) == "audio"
 
 
 def test_whisper_runs_on_one_thread_by_default(monkeypatch, tmp_path):

@@ -33,7 +33,7 @@ def fake_db(monkeypatch):
 def test_store_cover_saves_picture_and_url(monkeypatch, fake_db):
     monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
     url = thumbnails.store_cover("tiktok:1", "https://cdn.example/cover.jpg")
-    assert fake_db.uploads == [("thumbnails", "tiktok_1-cover.jpg", "image/jpeg")]
+    assert fake_db.uploads == [("thumbnails", "tiktok_1-cover-v2.jpg", "image/jpeg")]
     assert fake_db.db.tables["recipes"][0]["thumbnail_url"] == url
     assert favorites.popular()[0].thumbnail_url == url
 
@@ -67,7 +67,7 @@ def test_no_clear_dish_falls_back_to_the_cover(monkeypatch, fake_db):
     monkeypatch.setattr(thumbnails.claude, "ask", pick(None))
     monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
     url = thumbnails.store_picture("tiktok:1", [b"one"], "https://cdn.example/c.jpg")
-    assert url.endswith("-cover.jpg")
+    assert url.endswith("-cover-v2.jpg")
 
 
 def test_which_recipes_still_need_a_picture():
@@ -75,7 +75,8 @@ def test_which_recipes_still_need_a_picture():
     assert thumbnails.needs_picture(None)
     assert thumbnails.needs_picture(base + "tiktok_1.jpg")  # cover from before frames
     assert not thumbnails.needs_picture(base + "tiktok_1-frame.jpg")
-    assert not thumbnails.needs_picture(base + "tiktok_1-cover.webp")
+    assert not thumbnails.needs_picture(base + "tiktok_1-cover-v2.webp")
+    assert thumbnails.needs_picture(base + "tiktok_1-cover.jpg")  # an older frame attempt: retry
 
 
 def test_backfill_replaces_old_covers_with_dish_frames(monkeypatch, fake_db):
@@ -93,7 +94,7 @@ def test_backfill_without_a_dish_keeps_the_old_cover_under_its_new_name(monkeypa
     monkeypatch.setattr(thumbnails.claude, "ask", pick(None))
     monkeypatch.setattr(thumbnails.httpx2, "get", lambda *a, **k: FakeResponse())
     assert thumbnails.backfill() == 1
-    assert fake_db.db.tables["recipes"][0]["thumbnail_url"].endswith("-cover.jpg")
+    assert fake_db.db.tables["recipes"][0]["thumbnail_url"].endswith("-cover-v2.jpg")
     assert thumbnails.backfill() == 0
 
 

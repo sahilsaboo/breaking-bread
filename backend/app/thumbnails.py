@@ -26,6 +26,10 @@ from app.adapters import claude, frames, supabase, video
 log = logging.getLogger(__name__)
 
 BUCKET = "thumbnails"
+# Bump when frame grabbing changes, so recipes that fell back to the cover are
+# tried again. 2: the download includes the video track (before, TikTok's
+# audio-only mp3 left nothing to take frames from).
+FRAME_ATTEMPT = 2
 MAX_BYTES = 2 * 1024 * 1024
 _EXT = {"image/jpeg": "jpg", "image/webp": "webp", "image/png": "png"}
 
@@ -35,7 +39,9 @@ def _name(key: str) -> str:
 
 
 def _save(key: str, data: bytes, content_type: str, kind: str) -> str:
-    url = supabase.upload(BUCKET, f"{_name(key)}-{kind}.{_EXT[content_type]}", data, content_type)
+    # A cover is named for the frame attempt it fell back from (see FRAME_ATTEMPT).
+    suffix = f"cover-v{FRAME_ATTEMPT}" if kind == "cover" else kind
+    url = supabase.upload(BUCKET, f"{_name(key)}-{suffix}.{_EXT[content_type]}", data, content_type)
     supabase.request("PATCH", "recipes", params={"key": f"eq.{key}"}, json={"thumbnail_url": url}, prefer="return=minimal")
     log.info("Stored %s picture for %s", kind, key)
     return url
@@ -116,12 +122,13 @@ def store_picture_in_background(key: str, jpegs: list[bytes], cover_url: str | N
 
 
 def needs_picture(thumbnail_url: str | None) -> bool:
-    """No picture, or one from before frames (named <key>.jpg). A recipe whose
-    frames didn't show the dish keeps its -cover picture and isn't retried."""
+    """No picture, one from before frames (<key>.jpg), or a cover from an older
+    frame attempt. A recipe whose frames didn't show the dish keeps its
+    -cover-v<FRAME_ATTEMPT> picture and isn't retried."""
     if not thumbnail_url:
         return True
     name = thumbnail_url.rsplit("/", 1)[-1]
-    return not re.search(r"-(frame|cover)\.\w+$", name)
+    return not (re.search(r"-frame\.\w+$", name) or re.search(rf"-cover-v{FRAME_ATTEMPT}\.\w+$", name))
 
 
 def _frames_for(url: str) -> list[bytes]:
