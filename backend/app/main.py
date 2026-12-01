@@ -362,6 +362,12 @@ def delete_grocery_item(device_id: str, item_id: str) -> GroceryList:
     return _favorites_call(groceries.delete_item, device_id, item_id)
 
 
+@router.delete("/devices/{device_id}/groceries/stores")
+def forget_grocery_store(device_id: str, store: str = Query(min_length=1, max_length=40)) -> GroceryList:
+    """Take this store off every item and stop offering it (docs/decisions.md #26)."""
+    return _favorites_call(groceries.forget_store, device_id, store)
+
+
 @router.delete("/devices/{device_id}/groceries/checked")
 def clear_checked_groceries(device_id: str) -> GroceryList:
     return _favorites_call(groceries.clear_checked, device_id)

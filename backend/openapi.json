@@ -1585,6 +1585,57 @@
         }
       }
     },
+    "/api/devices/{device_id}/groceries/stores": {
+      "delete": {
+        "summary": "Forget Grocery Store",
+        "description": "Take this store off every item and stop offering it (docs/decisions.md #26).",
+        "operationId": "forget_grocery_store_api_devices__device_id__groceries_stores_delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "Store"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{device_id}/groceries/checked": {
       "delete": {
         "summary": "Clear Checked Groceries",
@@ -2375,7 +2426,7 @@
               }
             ],
             "title": "Store",
-            "description": "Store the user plans to buy it at (for splitting by store, issue #53)"
+            "description": "Store the user picked to buy it at (docs/decisions.md #26)"
           }
         },
         "type": "object",
@@ -2441,6 +2492,24 @@
             "title": "Remaining",
             "description": "Approximate cost of priced items not checked off yet"
           },
+          "stores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stores",
+            "description": "Stores to offer when picking one: the suggested ones, then the user's own A to Z",
+            "default": []
+          },
+          "own_stores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Own Stores",
+            "description": "The stores in `stores` the user added (they can forget these)",
+            "default": []
+          },
           "approximate": {
             "type": "boolean",
             "const": true,
@@ -2480,11 +2549,12 @@
               }
             ],
             "title": "Store",
-            "description": "Set a store; send clear_store to remove it"
+            "description": "Buy it at this store. Applies to every item with the same name and is remembered for next time"
           },
           "clear_store": {
             "type": "boolean",
             "title": "Clear Store",
+            "description": "Take the item (and others with its name) off any store",
             "default": false
           }
         },

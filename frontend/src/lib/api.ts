@@ -174,6 +174,14 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ checked }),
     }),
+  /** Buy this item (and others with its name) at `store`, remembered for next time; null clears it. */
+  setGroceryStore: (deviceId: string, itemId: string, store: string | null) =>
+    request<GroceryList>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}`), {
+      method: "PATCH",
+      body: JSON.stringify(store === null ? { clear_store: true } : { store }),
+    }),
+  forgetGroceryStore: (deviceId: string, store: string) =>
+    request<GroceryList>(groceryPath(deviceId, `/stores?${new URLSearchParams({ store })}`), { method: "DELETE" }),
   deleteGrocery: (deviceId: string, itemId: string) =>
     request<GroceryList>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}`), { method: "DELETE" }),
   clearCheckedGroceries: (deviceId: string) =>

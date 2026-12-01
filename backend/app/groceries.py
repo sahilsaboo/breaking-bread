@@ -11,13 +11,16 @@ The list is made of sources:
 Re-sending a source replaces its items but keeps each item's check-off and
 store (matched by ingredient), so a list half-shopped stays half-shopped.
 
-Built for splitting the list by store later (issue #53): every item keeps its
-full Product (including the price source's store fields) and has a `store`
-the user can set; the page groups items with one function that can group by
-store instead of by source.
+Splitting by store (docs/decisions.md #26, issue #53): the user picks the store
+for each item. Prices are still estimates with no store data (decision #1), so
+nothing is guessed. A pick applies to every item with that name on the list and
+is remembered per browser (table grocery_store_prefs), so chicken picked for
+Star Market lands there again next week. Each item also keeps its full Product,
+so a real price source can fill in stores later.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from app import favorites
 from app.costs import to_cents
@@ -34,9 +37,13 @@ from app.pipeline.result import Extraction
 from app.week import WeekError, build_week
 
 TABLE = "grocery_items"
+PREFS = "grocery_store_prefs"
 WEEK = "week"
 EXTRA = "extra"
 MAX_EXTRAS = 100
+# Offered to everyone; users add their own (decided by Sahil, docs/decisions.md #26).
+SUGGESTED_STORES = ("Trader Joe's", "Whole Foods", "Target")
+MAX_OWN_STORES = 20
 _UNAVAILABLE = "Your grocery list isn't available right now. Try again soon."
 
 
@@ -44,11 +51,21 @@ class Rejected(ValueError):
     """A request the list can't take; the message is shown to the user."""
 
 
-def _call(method: str, **kwargs):
+def _call(method: str, table: str = TABLE, **kwargs):
     try:
-        return favorites._call(method, TABLE, **kwargs)
+        return favorites._call(method, table, **kwargs)
     except favorites.FavoritesUnavailable as e:
         raise favorites.FavoritesUnavailable(_UNAVAILABLE) from e
+
+
+def name_key(name: str) -> str:
+    """How store picks match items: "Chicken  Breast" and "chicken breast" are one item."""
+    return " ".join(name.lower().split())
+
+
+def _prefs(device_id: str) -> dict[str, str]:
+    rows = _call("GET", PREFS, params={"device_id": f"eq.{device_id}", "select": "item_name,store"}) or []
+    return {r["item_name"]: r["store"] for r in rows}
 
 
 def _rows(device_id: str, source: str | None = None) -> list[dict]:
@@ -87,16 +104,31 @@ def _list(device_id: str) -> GroceryList:
 
     items = [_entry(r) for r in sorted(rows, key=rank)]
     priced = [i for i in items if i.line_total is not None]
+    own = _own_stores(rows, _prefs(device_id))
     return GroceryList(
         items=items,
         total=to_cents(sum(i.line_total for i in priced)),
         remaining=to_cents(sum(i.line_total for i in priced if not i.checked)),
+        stores=[*SUGGESTED_STORES, *own],
+        own_stores=own,
     )
 
 
+def _own_stores(rows: list[dict], prefs: dict[str, str]) -> list[str]:
+    """Stores the user added: any picked store that isn't a suggested one, A to Z."""
+    suggested = {s.casefold() for s in SUGGESTED_STORES}
+    seen: dict[str, str] = {}
+    for store in [*(r.get("store") for r in rows), *prefs.values()]:
+        if store and store.casefold() not in suggested:
+            seen.setdefault(store.casefold(), store)
+    return sorted(seen.values(), key=str.casefold)
+
+
 def _replace(device_id: str, source: str, title: str | None, items: list[dict]) -> None:
-    """Swap one source's items, keeping check-offs and stores for items still on it."""
+    """Swap one source's items, keeping check-offs and stores for items still on it.
+    New items go to the store picked for that name before, if any."""
     kept = {r["item_key"]: r for r in _rows(device_id, source)}
+    prefs = _prefs(device_id) if items else {}
     _call("DELETE", params={"device_id": f"eq.{device_id}", "source": f"eq.{source}"}, prefer="return=minimal")
     if not items:
         return
@@ -110,7 +142,7 @@ def _replace(device_id: str, source: str, title: str | None, items: list[dict]) 
             "source_title": title,
             "position": n,
             "checked": bool(old.get("checked")),
-            "store": old.get("store"),
+            "store": old.get("store") or prefs.get(name_key(item["name"])),
         })
     _call("POST", json=rows, prefer="return=minimal")
 
@@ -175,7 +207,7 @@ def add_extra(device_id: str, name: str) -> GroceryList:
         raise Rejected(f"Your list has {MAX_EXTRAS} extra items already. Clear some first.")
     _call("POST", json={
         "device_id": device_id, "source": EXTRA, "item_key": f"extra-{uuid.uuid4().hex}", "name": name,
-        "position": 0, "checked": False,
+        "position": 0, "checked": False, "store": _prefs(device_id).get(name_key(name)),
     }, prefer="return=minimal")
     return _list(device_id)
 
@@ -188,19 +220,64 @@ def _item_id(item_id: str) -> str:
 
 
 def update_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryList:
+    """Check an item off, or pick its store. A store applies to every item with the
+    same name and is remembered for next time; clearing it forgets it."""
     device_id = favorites._require_device(device_id)
     item_id = _item_id(item_id)
-    change: dict = {}
-    if body.checked is not None:
-        change["checked"] = body.checked
-    if body.clear_store:
-        change["store"] = None
-    elif body.store is not None:
-        change["store"] = " ".join(body.store.split()) or None
-    if not _call("GET", params={"id": f"eq.{item_id}", "device_id": f"eq.{device_id}", "select": "id"}):
+    rows = _rows(device_id)
+    item = next((r for r in rows if r["id"] == item_id), None)
+    if item is None:
         raise favorites.NotFound("That item isn't on your list.")
-    if change:
-        _call("PATCH", params={"id": f"eq.{item_id}", "device_id": f"eq.{device_id}"}, json=change,
+    if body.checked is not None:
+        _call("PATCH", params={"id": f"eq.{item_id}", "device_id": f"eq.{device_id}"},
+              json={"checked": body.checked}, prefer="return=minimal")
+    if body.clear_store or body.store is not None:
+        store = None if body.clear_store else _store_name(device_id, rows, body.store or "")
+        _set_store(device_id, rows, name_key(item["name"]), store)
+    return _list(device_id)
+
+
+def _store_name(device_id: str, rows: list[dict], raw: str) -> str | None:
+    """The store as the user typed it, with spaces tidied, or spelled like one they
+    already have when only the capitals differ ("target" -> "Target")."""
+    name = " ".join(raw.split())
+    if not name:
+        return None
+    own = _own_stores(rows, _prefs(device_id))
+    for known in (*SUGGESTED_STORES, *own):
+        if known.casefold() == name.casefold():
+            return known
+    if len(own) >= MAX_OWN_STORES:
+        raise Rejected(f"You have {MAX_OWN_STORES} stores already. Forget one you don't use first.")
+    return name
+
+
+def _set_store(device_id: str, rows: list[dict], key: str, store: str | None) -> None:
+    ids = [r["id"] for r in rows if name_key(r["name"]) == key]
+    if ids:
+        _call("PATCH", params={"id": f"in.({','.join(ids)})", "device_id": f"eq.{device_id}"},
+              json={"store": store}, prefer="return=minimal")
+    if store:
+        _call("POST", PREFS, json={
+            "device_id": device_id, "item_name": key, "store": store, "updated_at": datetime.now(UTC).isoformat(),
+        }, prefer="resolution=merge-duplicates,return=minimal")
+    else:
+        _call("DELETE", PREFS, params={"device_id": f"eq.{device_id}", "item_name": f"eq.{key}"},
+              prefer="return=minimal")
+
+
+def forget_store(device_id: str, store: str) -> GroceryList:
+    """Take a store off every item and stop offering it (for a typo or a store
+    the user stopped going to)."""
+    device_id = favorites._require_device(device_id)
+    target = " ".join(store.split()).casefold()
+    rows = _rows(device_id)
+    ids = [r["id"] for r in rows if (r.get("store") or "").casefold() == target]
+    if ids:
+        _call("PATCH", params={"id": f"in.({','.join(ids)})", "device_id": f"eq.{device_id}"},
+              json={"store": None}, prefer="return=minimal")
+    for spelling in {s for s in _prefs(device_id).values() if s.casefold() == target}:
+        _call("DELETE", PREFS, params={"device_id": f"eq.{device_id}", "store": f"eq.{spelling}"},
               prefer="return=minimal")
     return _list(device_id)
 

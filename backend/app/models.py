@@ -452,13 +452,17 @@ class GroceryEntry(BaseModel):
     line_total: float | None = Field(default=None, description="Approximate; None for extras")
     recipes: list[str] = Field(default=[], description="Recipes in the week that use it")
     checked: bool = False
-    store: str | None = Field(default=None, description="Store the user plans to buy it at (for splitting by store, issue #53)")
+    store: str | None = Field(default=None, description="Store the user picked to buy it at (docs/decisions.md #26)")
 
 
 class GroceryList(BaseModel):
     items: list[GroceryEntry] = Field(description="Grouped by source (week, then recipes, then extras), in the order added")
     total: float = Field(description="Approximate cost of every priced item")
     remaining: float = Field(description="Approximate cost of priced items not checked off yet")
+    stores: list[str] = Field(
+        default=[], description="Stores to offer when picking one: the suggested ones, then the user's own A to Z"
+    )
+    own_stores: list[str] = Field(default=[], description="The stores in `stores` the user added (they can forget these)")
     approximate: Literal[True] = True
 
 
@@ -474,5 +478,9 @@ class NewGroceryExtra(BaseModel):
 
 class GroceryUpdate(BaseModel):
     checked: bool | None = None
-    store: str | None = Field(default=None, max_length=40, description="Set a store; send clear_store to remove it")
-    clear_store: bool = False
+    store: str | None = Field(
+        default=None,
+        max_length=40,
+        description="Buy it at this store. Applies to every item with the same name and is remembered for next time",
+    )
+    clear_store: bool = Field(default=False, description="Take the item (and others with its name) off any store")

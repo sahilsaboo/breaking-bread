@@ -594,6 +594,26 @@ export interface paths {
         patch: operations["update_grocery_item_api_devices__device_id__groceries_items__item_id__patch"];
         trace?: never;
     };
+    "/api/devices/{device_id}/groceries/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget Grocery Store
+         * @description Take this store off every item and stop offering it (docs/decisions.md #26).
+         */
+        delete: operations["forget_grocery_store_api_devices__device_id__groceries_stores_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}/groceries/checked": {
         parameters: {
             query?: never;
@@ -919,7 +939,7 @@ export interface components {
             checked: boolean;
             /**
              * Store
-             * @description Store the user plans to buy it at (for splitting by store, issue #53)
+             * @description Store the user picked to buy it at (docs/decisions.md #26)
              */
             store?: string | null;
         };
@@ -959,6 +979,18 @@ export interface components {
              */
             remaining: number;
             /**
+             * Stores
+             * @description Stores to offer when picking one: the suggested ones, then the user's own A to Z
+             * @default []
+             */
+            stores: string[];
+            /**
+             * Own Stores
+             * @description The stores in `stores` the user added (they can forget these)
+             * @default []
+             */
+            own_stores: string[];
+            /**
              * Approximate
              * @default true
              * @constant
@@ -971,11 +1003,12 @@ export interface components {
             checked?: boolean | null;
             /**
              * Store
-             * @description Set a store; send clear_store to remove it
+             * @description Buy it at this store. Applies to every item with the same name and is remembered for next time
              */
             store?: string | null;
             /**
              * Clear Store
+             * @description Take the item (and others with its name) off any store
              * @default false
              */
             clear_store: boolean;
@@ -2625,6 +2658,39 @@ export interface operations {
                 "application/json": components["schemas"]["GroceryUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_grocery_store_api_devices__device_id__groceries_stores_delete: {
+        parameters: {
+            query: {
+                store: string;
+            };
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
