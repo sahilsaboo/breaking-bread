@@ -5,8 +5,9 @@ from app.models import Macros, Product, Recipe, Step
 # Bump when the steps prompt changes in a way old cached steps should follow.
 # Old steps are rewritten in place (app/step_upgrade.py) instead of re-running
 # extraction, so their video times are kept. 1: long grouped steps; 2: one short action each
-# (~30 words, too many steps); 3: one task each, up to ~40 words, quick actions grouped.
-STEPS_VERSION = 3
+# (~30 words, too many steps); 3: one task each, up to ~40 words, quick actions grouped
+# (old steps barely regrouped); 4: old steps regrouped toward 8-18 steps.
+STEPS_VERSION = 4
 
 
 @dataclass
