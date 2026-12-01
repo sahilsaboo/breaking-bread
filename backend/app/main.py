@@ -16,7 +16,8 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import favorites, step_upgrade  # noqa: E402
+from app import favorites, scaling, step_upgrade  # noqa: E402
+from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
     CreateRecipeRequest,
@@ -27,7 +28,9 @@ from app.models import (  # noqa: E402
     PlanRequest,
     Recipe,
     RestoreRequest,
+    ScaleStepsRequest,
     SharedRecipe,
+    Step,
 )
 from app.pipeline.extract import InvalidLinkError, validate_link  # noqa: E402
 from app.pipeline.plan import UnknownIngredientError, build_plan  # noqa: E402
@@ -116,9 +119,23 @@ def plan_recipe(recipe_id: str, body: PlanRequest) -> MealPlan:
     if extraction is None:
         raise HTTPException(status_code=404, detail="Recipe not found.")
     try:
-        return build_plan(extraction, body.zip_code, body.owned_ingredient_ids)
+        return build_plan(extraction, body.zip_code, body.owned_ingredient_ids, body.servings)
     except UnknownIngredientError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/recipes/{recipe_id}/steps")
+def scaled_steps(recipe_id: str, body: ScaleStepsRequest) -> list[Step]:
+    """Cook-mode steps with their amounts rewritten for `servings` (one Claude
+    call per recipe and size, then cached). The video's own count returns the
+    original steps."""
+    extraction = store.get_extraction(recipe_id)
+    if extraction is None:
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    try:
+        return scaling.steps_for(extraction, recipe_id, body.servings)
+    except ClaudeError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
 
 
 # --- Favorites (no accounts; docs/decisions.md #15) ---------------------------

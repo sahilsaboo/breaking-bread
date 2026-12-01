@@ -120,6 +120,11 @@ class MealPlan(BaseModel):
     steps: list[Step]
     costs: Costs
     macros_per_serving: Macros
+    original_servings: int = Field(description="How many servings the video makes, before any scaling")
+    steps_servings: int = Field(
+        description="How many servings the step text's amounts are for; differs from servings.value until "
+        "cook mode fetches scaled steps (POST /recipes/{id}/steps)"
+    )
     recipe_key: str | None = Field(
         default=None, description="Shared-database key for favorites (tiktok:<id>); None for pasted text"
     )
@@ -203,6 +208,16 @@ class CreateRecipeRequest(BaseModel):
         return self
 
 
+MAX_SERVINGS = 24
+
+
 class PlanRequest(BaseModel):
     zip_code: str = Field(pattern=r"^\d{5}$")
     owned_ingredient_ids: list[str] = []
+    servings: int | None = Field(
+        default=None, ge=1, le=MAX_SERVINGS, description="Scale the recipe to this many servings; None keeps the video's"
+    )
+
+
+class ScaleStepsRequest(BaseModel):
+    servings: int = Field(ge=1, le=MAX_SERVINGS)

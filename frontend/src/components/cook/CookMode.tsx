@@ -34,11 +34,13 @@ export function CookMode({
   zip,
   owned,
   initialStep,
+  servings,
 }: {
   recipeId: string;
   zip: string;
   owned: string[];
   initialStep: number;
+  servings: number | null;
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState<MealPlan | null>(null);
@@ -48,12 +50,42 @@ export function CookMode({
   const timers = useStepTimers();
   const ownedKey = owned.join(",");
 
+  // Set when the steps couldn't be rewritten for the chosen size.
+  const [scaleNote, setScaleNote] = useState<string | null>(null);
+
   useEffect(() => {
-    api
-      .planRecipe(recipeId, { zip_code: zip, owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [] })
-      .then(setPlan)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Something went wrong."));
-  }, [recipeId, zip, ownedKey]);
+    let cancelled = false;
+    async function load() {
+      try {
+        const p = await api.planRecipe(recipeId, {
+          zip_code: zip,
+          owned_ingredient_ids: ownedKey ? ownedKey.split(",") : [],
+          servings,
+        });
+        if (p.servings.value === p.steps_servings) {
+          if (!cancelled) setPlan(p);
+          return;
+        }
+        // The step text has amounts in it: get it rewritten for this many servings.
+        try {
+          const steps = await api.scaledSteps(recipeId, p.servings.value);
+          if (!cancelled) setPlan({ ...p, steps, steps_servings: p.servings.value });
+        } catch {
+          if (cancelled) return;
+          setScaleNote(
+            `We couldn't adjust the steps for ${p.servings.value} servings. Amounts in the steps are for ${p.steps_servings}; use the amounts on your grocery list.`,
+          );
+          setPlan(p);
+        }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof ApiError ? err.message : "Something went wrong.");
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [recipeId, zip, ownedKey, servings]);
 
   const total = plan?.steps.length ?? 0;
 
@@ -65,10 +97,11 @@ export function CookMode({
       // Keep the step in the URL so a refresh lands on the same step.
       const params = new URLSearchParams({ zip, step: String(clamped + 1) });
       if (ownedKey) params.set("owned", ownedKey);
+      if (servings) params.set("servings", String(servings));
       router.replace(`/recipes/${recipeId}/cook?${params}`, { scroll: false });
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [total, zip, ownedKey, recipeId, router],
+    [total, zip, ownedKey, servings, recipeId, router],
   );
 
   useEffect(() => {
@@ -81,9 +114,11 @@ export function CookMode({
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, index]);
 
-  const backToPlan = `/recipes/${recipeId}/results?${new URLSearchParams(
-    ownedKey ? { zip, owned: ownedKey } : { zip },
-  )}`;
+  const backToPlan = `/recipes/${recipeId}/results?${new URLSearchParams({
+    zip,
+    ...(ownedKey ? { owned: ownedKey } : {}),
+    ...(servings ? { servings: String(servings) } : {}),
+  })}`;
 
   if (error) {
     return (
@@ -97,7 +132,13 @@ export function CookMode({
       </div>
     );
   }
-  if (!plan) return <p className="mx-auto max-w-xl px-4 text-muted">Getting your steps ready…</p>;
+  if (!plan) {
+    return (
+      <p className="mx-auto max-w-xl px-4 text-muted">
+        {servings ? `Adjusting the steps for ${servings} servings… (a few seconds)` : "Getting your steps ready…"}
+      </p>
+    );
+  }
 
   const done = index >= total;
   const step = plan.steps[Math.min(index, total - 1)];
@@ -113,7 +154,10 @@ export function CookMode({
           <Link href={backToPlan} className="text-sm font-semibold text-accent-ink hover:underline">
             ← Back to my plan
           </Link>
-          <span className="truncate text-sm font-bold text-muted">{plan.title}</span>
+          <span className="truncate text-sm font-bold text-muted">
+            {plan.title}
+            {plan.servings.value !== plan.original_servings && ` · ${plan.servings.value} servings`}
+          </span>
         </div>
         <ol className="flex gap-1.5" aria-label="Steps">
           {plan.steps.map((s, i) => (
@@ -130,6 +174,7 @@ export function CookMode({
             </li>
           ))}
         </ol>
+        {scaleNote && <Notice tone="warn">{scaleNote}</Notice>}
         {otherTimers.length > 0 && (
           <div className="flex flex-wrap gap-2" aria-label="Running timers">
             {otherTimers.map(([order, t]) => (
