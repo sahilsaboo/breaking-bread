@@ -300,3 +300,51 @@ class NewComment(BaseModel):
     recipe_key: str
     name: str | None = Field(default=None, max_length=30)
     body: str = Field(min_length=1, max_length=500)
+
+
+# --- Social cook-along (docs/decisions.md #20) ---------------------------------
+
+Reaction = Literal["done", "help", "nice"]
+
+
+class CookAlongMember(BaseModel):
+    id: str
+    name: str
+    step: int = Field(description="1-based step this person is on")
+    done: bool
+    reaction: Reaction | None = None
+    reaction_at: str | None = None
+    online: bool = Field(description="Checked in within the last 30 seconds")
+
+
+class CookAlong(BaseModel):
+    code: str = Field(description="6-character room code, shared as /c/<code>")
+    recipe_key: str
+    title: str
+    source_url: str
+    servings: int | None
+    expires_at: str
+    members: list[CookAlongMember]
+
+
+class NewCookAlong(BaseModel):
+    recipe_key: str
+    servings: int | None = Field(default=None, ge=1, le=MAX_SERVINGS)
+    name: str = Field(min_length=1, max_length=30)
+
+
+class JoinCookAlong(BaseModel):
+    name: str = Field(min_length=1, max_length=30)
+
+
+class CookAlongSeat(BaseModel):
+    """What joining returns: the room, and which member is you (keep `member_id`)."""
+
+    room: CookAlong
+    member_id: str
+
+
+class CookAlongUpdate(BaseModel):
+    step: int | None = Field(default=None, ge=1, le=200)
+    done: bool | None = None
+    reaction: Reaction | None = None

@@ -256,6 +256,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cookalongs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Cookalong
+         * @description Start a room for a shared recipe; you're its first member. Share /c/<code>.
+         */
+        post: operations["start_cookalong_api_cookalongs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cookalongs/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cookalong */
+        get: operations["get_cookalong_api_cookalongs__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cookalongs/{code}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Cookalong */
+        post: operations["join_cookalong_api_cookalongs__code__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cookalongs/{code}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leave Cookalong */
+        delete: operations["leave_cookalong_api_cookalongs__code__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Cookalong Member
+         * @description Check in every few seconds; include `step`, `done`, or `reaction` when they change. Returns the room.
+         */
+        patch: operations["update_cookalong_member_api_cookalongs__code__members__member_id__patch"];
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -352,6 +427,67 @@ export interface components {
              * @default false
              */
             mine: boolean;
+        };
+        /** CookAlong */
+        CookAlong: {
+            /**
+             * Code
+             * @description 6-character room code, shared as /c/<code>
+             */
+            code: string;
+            /** Recipe Key */
+            recipe_key: string;
+            /** Title */
+            title: string;
+            /** Source Url */
+            source_url: string;
+            /** Servings */
+            servings: number | null;
+            /** Expires At */
+            expires_at: string;
+            /** Members */
+            members: components["schemas"]["CookAlongMember"][];
+        };
+        /** CookAlongMember */
+        CookAlongMember: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Step
+             * @description 1-based step this person is on
+             */
+            step: number;
+            /** Done */
+            done: boolean;
+            /** Reaction */
+            reaction?: ("done" | "help" | "nice") | null;
+            /** Reaction At */
+            reaction_at?: string | null;
+            /**
+             * Online
+             * @description Checked in within the last 30 seconds
+             */
+            online: boolean;
+        };
+        /**
+         * CookAlongSeat
+         * @description What joining returns: the room, and which member is you (keep `member_id`).
+         */
+        CookAlongSeat: {
+            room: components["schemas"]["CookAlong"];
+            /** Member Id */
+            member_id: string;
+        };
+        /** CookAlongUpdate */
+        CookAlongUpdate: {
+            /** Step */
+            step?: number | null;
+            /** Done */
+            done?: boolean | null;
+            /** Reaction */
+            reaction?: ("done" | "help" | "nice") | null;
         };
         /** Costs */
         Costs: {
@@ -507,6 +643,11 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "running" | "done" | "failed";
+        /** JoinCookAlong */
+        JoinCookAlong: {
+            /** Name */
+            name: string;
+        };
         /** Macros */
         Macros: {
             /** Calories */
@@ -569,6 +710,15 @@ export interface components {
             name?: string | null;
             /** Body */
             body: string;
+        };
+        /** NewCookAlong */
+        NewCookAlong: {
+            /** Recipe Key */
+            recipe_key: string;
+            /** Servings */
+            servings?: number | null;
+            /** Name */
+            name: string;
         };
         /** PlanRequest */
         PlanRequest: {
@@ -1242,6 +1392,171 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_cookalong_api_cookalongs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCookAlong"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookAlongSeat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cookalong_api_cookalongs__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookAlong"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_cookalong_api_cookalongs__code__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinCookAlong"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookAlongSeat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_cookalong_api_cookalongs__code__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cookalong_member_api_cookalongs__code__members__member_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CookAlongUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookAlong"];
+                };
             };
             /** @description Validation Error */
             422: {

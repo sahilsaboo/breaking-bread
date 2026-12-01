@@ -10,6 +10,7 @@ import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustr
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 
 import { RecipeComments } from "../comments/RecipeComments";
+import { CookAlongStrip, StartCookAlong } from "./CookAlong";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
 import { Illustration, MonoIllustration } from "../Illustration";
@@ -36,12 +37,14 @@ export function CookMode({
   owned,
   initialStep,
   servings,
+  room,
 }: {
   recipeId: string;
   zip: string;
   owned: string[];
   initialStep: number;
   servings: number | null;
+  room: string | null;
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState<MealPlan | null>(null);
@@ -51,6 +54,8 @@ export function CookMode({
   const timers = useStepTimers();
   const ownedKey = owned.join(",");
 
+  // Cook-along room code (docs/decisions.md #20), kept in the URL like the step.
+  const [roomCode, setRoomCode] = useState<string | null>(room ? room.toUpperCase() : null);
   // Set when the steps couldn't be rewritten for the chosen size.
   const [scaleNote, setScaleNote] = useState<string | null>(null);
 
@@ -99,10 +104,11 @@ export function CookMode({
       const params = new URLSearchParams({ zip, step: String(clamped + 1) });
       if (ownedKey) params.set("owned", ownedKey);
       if (servings) params.set("servings", String(servings));
+      if (roomCode) params.set("room", roomCode);
       router.replace(`/recipes/${recipeId}/cook?${params}`, { scroll: false });
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [total, zip, ownedKey, servings, recipeId, router],
+    [total, zip, ownedKey, servings, roomCode, recipeId, router],
   );
 
   useEffect(() => {
@@ -114,6 +120,14 @@ export function CookMode({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, index]);
+
+  function setRoom(code: string | null) {
+    setRoomCode(code);
+    const params = new URLSearchParams(window.location.search);
+    if (code) params.set("room", code);
+    else params.delete("room");
+    router.replace(`/recipes/${recipeId}/cook?${params}`, { scroll: false });
+  }
 
   const backToPlan = `/recipes/${recipeId}/results?${new URLSearchParams({
     zip,
@@ -175,6 +189,22 @@ export function CookMode({
             </li>
           ))}
         </ol>
+        {roomCode ? (
+          <CookAlongStrip
+            code={roomCode}
+            step={Math.min(index + 1, total)}
+            done={done}
+            onLeave={() => setRoom(null)}
+          />
+        ) : (
+          plan.recipe_key && (
+            <StartCookAlong
+              recipeKey={plan.recipe_key}
+              servings={plan.servings.value !== plan.original_servings ? plan.servings.value : null}
+              onStarted={(code) => setRoom(code)}
+            />
+          )
+        )}
         {scaleNote && <Notice tone="warn">{scaleNote}</Notice>}
         {otherTimers.length > 0 && (
           <div className="flex flex-wrap gap-2" aria-label="Running timers">
