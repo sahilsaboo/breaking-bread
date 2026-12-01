@@ -1,20 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, type Device, type SharedRecipe } from "@/lib/api";
 import { previousDevice, saveDevice, switchDevice, useDevice } from "@/lib/device";
+import { savedCountLabel } from "@/lib/format";
+import { useOpenRecipe } from "@/lib/useOpenRecipe";
 
+import { MonoIllustration } from "../Illustration";
 import { Notice } from "../Notice";
-import { RecipeList } from "./RecipeList";
+import { Spinner } from "../Spinner";
+import { HeartIcon } from "./FavoriteButton";
 
-// The landing page's left column: saved recipes, this browser's sync code,
-// and a way to bring favorites back with a code from another device.
+// The home page's favorites: a row of recipe cards under the start button,
+// with this browser's sync code on one line. Hidden when nothing is saved;
+// then only a small "Have a sync code?" link shows, to bring favorites back.
 export function FavoritesPanel() {
   const device = useDevice();
   // Favorites as loaded for one device id; anything else means still loading.
   const [loaded, setLoaded] = useState<{ deviceId: string; recipes: SharedRecipe[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
 
   useEffect(() => {
     if (!device) return;
@@ -36,40 +43,150 @@ export function FavoritesPanel() {
     switchDevice(d);
   }
 
-  return (
-    <section id="my-favorites" className="flex scroll-mt-6 flex-col gap-5" aria-labelledby="favorites-heading">
-      <div>
-        <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
-          My favorites
-        </h2>
-        <p className="mt-1 text-sm text-muted">Recipes you saved. Tap one to make it again.</p>
-      </div>
+  if (error) return <Notice tone="danger">{error}</Notice>;
+  if (recipes === null) return null; // still loading: no placeholder, so the page doesn't jump
 
-      {error && <Notice tone="danger">{error}</Notice>}
-      {recipes === null && !error && <p className="text-sm text-muted">Loading…</p>}
-      {recipes && recipes.length > 0 && <RecipeList recipes={recipes} label="My favorites" stacked />}
-      {recipes && recipes.length === 0 && (
-        <p className="card text-sm text-muted">
-          Nothing saved yet. Open a recipe and tap <strong>Save to favorites</strong>.
+  if (recipes.length === 0) {
+    return (
+      <div id="my-favorites" className="-mt-4 flex scroll-mt-6 flex-col items-center gap-3">
+        <RestoreForm onRestored={restored} currentCode={device?.sync_code ?? null} />
+      </div>
+    );
+  }
+
+  const header = (
+    <div>
+      <h2 id="favorites-heading" className="text-xl font-extrabold tracking-tight">
+        Your favorites
+      </h2>
+      {device && (
+        <p className="mt-1 text-sm text-muted">
+          Sync code <span className="font-mono font-bold text-foreground">{device.sync_code}</span>
+          {" · "}
+          <button
+            type="button"
+            onClick={() => setManaging((m) => !m)}
+            aria-expanded={managing}
+            className="font-semibold text-accent-ink underline underline-offset-4 hover:no-underline"
+          >
+            {managing ? "Done" : "Use a different code"}
+          </button>
         </p>
       )}
+    </div>
+  );
 
-      {device && (
-        <div className="card" aria-labelledby="code-heading">
-          <h3 id="code-heading" className="font-extrabold">
-            Your sync code
-          </h3>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-wide break-all">{device.sync_code}</p>
-          <p className="mt-2 text-sm text-muted">
-            Write this down. Type it on another phone or laptop, or here after clearing your browser, to get these
-            favorites back. Anyone with the code can see and change them.
-          </p>
-          <SwitchOptions device={device} onSwitched={restored} />
-        </div>
-      )}
-
-      <RestoreForm onRestored={restored} currentCode={device?.sync_code ?? null} />
+  return (
+    <section id="my-favorites" className="scroll-mt-6" aria-labelledby="favorites-heading">
+      <FavoritesCarousel recipes={recipes} header={header}>
+        {managing && device && (
+          <div className="card flex flex-col gap-4 text-sm">
+            <p className="text-muted">
+              Type <span className="font-mono font-bold text-foreground">{device.sync_code}</span> on another phone or
+              laptop, or here after clearing your browser, to get these favorites back. Anyone with the code can see
+              and change them.
+            </p>
+            <SwitchOptions device={device} onSwitched={restored} />
+            <RestoreForm onRestored={restored} currentCode={device.sync_code} startOpen />
+          </div>
+        )}
+      </FavoritesCarousel>
     </section>
+  );
+}
+
+/** Square-ish cards in a row that scrolls sideways (arrows on wider screens, swipe on phones). */
+function FavoritesCarousel({
+  recipes,
+  header,
+  children,
+}: {
+  recipes: SharedRecipe[];
+  header: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const { opening, error, open } = useOpenRecipe();
+  const row = useRef<HTMLUListElement>(null);
+
+  function scroll(direction: 1 | -1) {
+    const el = row.current;
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end justify-between gap-3">
+        {header}
+        {recipes.length > 2 && (
+          <div className="hidden shrink-0 gap-2 sm:flex">
+            <button
+              type="button"
+              aria-label="Scroll favorites left"
+              onClick={() => scroll(-1)}
+              className="grid size-9 place-items-center rounded-full border-2 border-border bg-card text-lg font-bold text-accent-ink hover:border-accent hover:bg-accent-soft"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll favorites right"
+              onClick={() => scroll(1)}
+              className="grid size-9 place-items-center rounded-full border-2 border-border bg-card text-lg font-bold text-accent-ink hover:border-accent hover:bg-accent-soft"
+            >
+              ›
+            </button>
+          </div>
+        )}
+      </div>
+      {children}
+      <ul
+        ref={row}
+        aria-label="Your favorites"
+        className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-1 pt-1 pb-3"
+      >
+        {recipes.map((r) => (
+          <li key={r.key} className="w-40 shrink-0 snap-start sm:w-44">
+            <button
+              type="button"
+              onClick={() => open(r)}
+              disabled={opening !== null}
+              className="flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border bg-card text-left hover:border-accent"
+            >
+              {r.thumbnail_url ? (
+                <Image
+                  src={r.thumbnail_url}
+                  alt=""
+                  width={176}
+                  height={150}
+                  sizes="176px"
+                  className="aspect-[6/5] w-full bg-accent-soft object-cover"
+                />
+              ) : (
+                <span className="grid aspect-[6/5] w-full place-items-center bg-accent-soft">
+                  <MonoIllustration name="fork-and-knife-with-plate" size={56} tint="bg-accent-soft" />
+                </span>
+              )}
+              <span className="flex flex-1 flex-col gap-1 p-3">
+                <span className="line-clamp-2 text-sm font-bold">{r.title}</span>
+                <span className="mt-auto flex items-center gap-1 text-xs text-muted">
+                  {opening === r.key ? (
+                    <>
+                      <Spinner /> Opening…
+                    </>
+                  ) : r.favorite_count > 0 ? (
+                    <>
+                      <HeartIcon filled className="h-3.5 w-3.5 text-accent" />
+                      {savedCountLabel(r.favorite_count)}
+                    </>
+                  ) : null}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+    </div>
   );
 }
 
@@ -144,12 +261,14 @@ function SwitchOptions({ device, onSwitched }: { device: Device; onSwitched: (d:
 function RestoreForm({
   onRestored,
   currentCode,
+  startOpen = false,
 }: {
   onRestored: (d: Device, list: SharedRecipe[]) => void;
   currentCode: string | null;
+  startOpen?: boolean;
 }) {
   const hasDevice = currentCode !== null;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -175,7 +294,7 @@ function RestoreForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-sm font-semibold text-accent-ink underline-offset-4 hover:underline"
+        className="text-sm font-semibold text-accent-ink underline underline-offset-4 hover:no-underline"
       >
         {hasDevice ? "Use a different sync code" : "Have a sync code? Get your favorites"}
       </button>
@@ -183,7 +302,7 @@ function RestoreForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t border-border pt-5">
+    <form onSubmit={onSubmit} className="flex w-full max-w-md flex-col gap-3 border-t border-border pt-5">
       <label htmlFor="sync-code" className="font-extrabold">
         {hasDevice ? "Switch to another sync code" : "Have a sync code?"}
       </label>
