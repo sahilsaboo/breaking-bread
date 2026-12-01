@@ -4,6 +4,7 @@ Every LLM step in the pipeline goes through `ask`, so tests can replace this
 one function instead of mocking HTTP.
 """
 
+import base64
 import logging
 import os
 from typing import TypeVar
@@ -27,6 +28,20 @@ class ClaudeError(RuntimeError):
 _client: anthropic.Anthropic | None = None
 
 
+def _content(prompt: str, images: list[bytes] | None):
+    """Plain text, or numbered JPEG images followed by the text."""
+    if not images:
+        return prompt
+    blocks: list[dict] = []
+    for n, data in enumerate(images, start=1):
+        blocks.append({"type": "text", "text": f"Image {n}:"})
+        blocks.append(
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(data).decode()}}
+        )
+    blocks.append({"type": "text", "text": prompt})
+    return blocks
+
+
 def _get_client() -> anthropic.Anthropic:
     global _client
     if _client is None:
@@ -39,7 +54,15 @@ def is_configured() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
-def ask(*, system: str, prompt: str, output: type[T], effort: str = "medium", max_tokens: int = 16000) -> T:
+def ask(
+    *,
+    system: str,
+    prompt: str,
+    output: type[T],
+    effort: str = "medium",
+    max_tokens: int = 16000,
+    images: list[bytes] | None = None,
+) -> T:
     """Send one request and return Claude's answer parsed into `output`.
 
     Retries once if the answer doesn't validate against the schema. Uses the
@@ -58,7 +81,7 @@ def ask(*, system: str, prompt: str, output: type[T], effort: str = "medium", ma
                 fallbacks="default",
                 output_config={"effort": effort},
                 system=system,
-                messages=[{"role": "user", "content": prompt}],
+                messages=[{"role": "user", "content": _content(prompt, images)}],
                 output_format=output,
             )
         except ValidationError as e:

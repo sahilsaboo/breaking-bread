@@ -25,7 +25,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from app import cache, thumbnails
-from app.adapters import claude, transcribe, video
+from app.adapters import claude, frames, transcribe, video
 from app.models import Macros, Product, Recipe, Stage, Step
 from app.pipeline import estimates, guidance, structure
 from app.pipeline.fixtures import sample
@@ -152,10 +152,12 @@ def _finish(
     return Extraction(recipe=recipe, steps=steps, products=products, macros_total=macros)
 
 
-def _transcribe_video(url: str) -> list[transcribe.Segment]:
+def _transcribe_video(url: str) -> tuple[list[transcribe.Segment], list[bytes]]:
+    """Transcript segments, plus a few late frames for the recipe card picture
+    (app/thumbnails.py), read from the same download."""
     with _heavy_work, tempfile.TemporaryDirectory(prefix="bb-video-") as tmp:
         media = video.download(url, Path(tmp))
-        return transcribe.transcribe(media)
+        return transcribe.transcribe(media), frames.late_frames(media)
         # The temp directory, video included, is deleted here (spec: don't keep media).
 
 
@@ -209,13 +211,14 @@ def real_extraction(
         # amounts, and a serving count said out loud) instead of one per source.
         too_long = info.duration is not None and info.duration > video.MAX_DURATION_SECONDS
         segments: list[transcribe.Segment] = []
+        dish_frames: list[bytes] = []
         transcription_error: Exception | None = None
         if too_long:
             skip_stage(Stage.audio)
         else:
             on_stage(Stage.audio)
             try:
-                segments = _transcribe_video(info.url)
+                segments, dish_frames = _transcribe_video(info.url)
             except Exception as e:
                 if not caption:
                     raise
@@ -242,7 +245,7 @@ def real_extraction(
             result.key = video_key
         cache.put([link_key, video_key], result)
         if cache.shareable(video_key) and cache.enabled():
-            thumbnails.store_cover_in_background(video_key, info.thumbnail)
+            thumbnails.store_picture_in_background(video_key, dish_frames, info.thumbnail, recipe.title)
         return result
     except video.VideoError as e:
         raise ExtractionError(str(e)) from e
