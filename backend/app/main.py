@@ -16,15 +16,17 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import favorites, scaling, search, step_upgrade, week  # noqa: E402
+from app import comments, favorites, scaling, search, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
+    Comment,
     CreateRecipeRequest,
     Device,
     FavoriteState,
     Job,
     MealPlan,
+    NewComment,
     PlanRequest,
     Recipe,
     RestoreRequest,
@@ -165,10 +167,32 @@ def plan_week(body: WeekRequest) -> WeekPlan:
 def _favorites_call(fn, *args):
     try:
         return fn(*args)
+    except comments.Rejected as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     except favorites.NotFound as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except favorites.FavoritesUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
+
+
+# --- Recipe comments (docs/decisions.md #18) -----------------------------------
+
+
+@router.get("/recipes/shared/{key}/comments")
+def list_comments(key: str, device_id: str | None = None) -> list[Comment]:
+    """Newest first (up to 50). Pass `device_id` to mark the caller's own as `mine`."""
+    return _favorites_call(comments.list_comments, key, device_id)
+
+
+@router.post("/devices/{device_id}/comments", status_code=201)
+def add_comment(device_id: str, body: NewComment) -> Comment:
+    """Screened before it's stored (app/moderation.py); 422 with a plain reason if it can't be posted."""
+    return _favorites_call(comments.add, device_id, body)
+
+
+@router.delete("/devices/{device_id}/comments/{comment_id}", status_code=204)
+def delete_comment(device_id: str, comment_id: str) -> None:
+    _favorites_call(comments.delete, device_id, comment_id)
 
 
 @router.post("/devices", status_code=201)

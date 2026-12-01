@@ -279,3 +279,20 @@ class WeekPlan(BaseModel):
     costs: Costs = Field(description="Trip for the whole week; per_meal is the average per serving")
     total_servings: int
     missing: list[str] = Field(default=[], description="Keys that couldn't be found (removed or never shared)")
+
+
+# --- Recipe comments (docs/decisions.md #18) -----------------------------------
+
+
+class Comment(BaseModel):
+    id: str
+    name: str | None = Field(default=None, description="Optional first name or nickname")
+    body: str
+    created_at: str
+    mine: bool = Field(default=False, description="Posted from the device that asked, so it can delete it")
+
+
+class NewComment(BaseModel):
+    recipe_key: str
+    name: str | None = Field(default=None, max_length=30)
+    body: str = Field(min_length=1, max_length=500)

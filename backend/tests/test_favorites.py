@@ -1,6 +1,7 @@
 """Shared recipes, favorites, sync codes, and Popular, against a fake Supabase."""
 
 import copy
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": []}
         self.calls = 0
         self.down = False
 
@@ -34,7 +35,7 @@ class FakeSupabase:
                 return False
             if op == "ilike" and str(cell).lower() != value.lower():
                 return False
-            if op == "gt" and not cell > int(value):
+            if op == "gt" and not (cell > (int(value) if isinstance(cell, int) else value)):
                 return False
             if op == "in" and str(cell) not in [v.strip('"') for v in value.strip("()").split(",")]:
                 return False
@@ -70,8 +71,11 @@ class FakeSupabase:
                 found = found[: int(limit)]
             return [self._select(r, params.get("select")) for r in found]
         if method == "POST":
-            pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key")}[table]
+            pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",)}[table]
             new = dict(json)
+            if table == "comments":
+                new.setdefault("id", f"10000000-0000-4000-8000-{len(rows):012d}")
+                new.setdefault("created_at", datetime.now(UTC).isoformat())
             if table == "devices":
                 new.setdefault("id", f"00000000-0000-4000-8000-{len(rows):012d}")
             if table == "recipes":

@@ -15,6 +15,7 @@ export type PlanRequest = Schemas["PlanRequest"];
 export type SharedRecipe = Schemas["SharedRecipe"];
 export type SearchResult = Schemas["SearchResult"];
 export type WeekPlan = Schemas["WeekPlan"];
+export type Comment = Schemas["Comment"];
 export type WeekRequest = Schemas["WeekRequest"];
 export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
@@ -75,6 +76,16 @@ export const api = {
     request<Step[]>(`/recipes/${encodeURIComponent(recipeId)}/steps`, {
       method: "POST",
       body: JSON.stringify({ servings }),
+    }),
+  listComments: (recipeKey: string, deviceId?: string) =>
+    request<Comment[]>(
+      `/recipes/shared/${encodeURIComponent(recipeKey)}/comments${deviceId ? `?${new URLSearchParams({ device_id: deviceId })}` : ""}`,
+    ),
+  addComment: (deviceId: string, body: { recipe_key: string; body: string; name?: string | null }) =>
+    request<Comment>(`/devices/${encodeURIComponent(deviceId)}/comments`, { method: "POST", body: JSON.stringify(body) }),
+  deleteComment: (deviceId: string, commentId: string) =>
+    request<void>(`/devices/${encodeURIComponent(deviceId)}/comments/${encodeURIComponent(commentId)}`, {
+      method: "DELETE",
     }),
   planWeek: (body: WeekRequest) => request<WeekPlan>("/week", { method: "POST", body: JSON.stringify(body) }),
   popularRecipes: () => request<SharedRecipe[]>("/recipes/popular"),

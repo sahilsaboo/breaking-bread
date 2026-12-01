@@ -16,6 +16,8 @@ dependencies = [
     "faster-whisper>=1.2.1",
     # faster-whisper 1.2.1 passes av.open(metadata_errors=...), which PyAV 19 removed
     "av<19",
+    # Word-list screen for public recipe comments (app/moderation.py); pure Python
+    "better-profanity>=0.7",
 ]
 
 [project.optional-dependencies]

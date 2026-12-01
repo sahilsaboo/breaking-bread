@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/format";
 import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustrations";
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
 
+import { RecipeComments } from "../comments/RecipeComments";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ShareButton } from "../ShareButton";
 import { Illustration, MonoIllustration } from "../Illustration";
@@ -370,6 +371,11 @@ function FinishedCard({
           Try another video
         </Link>
       </div>
+      {recipeKey && (
+        <div className="mt-2 w-full border-t border-border pt-6">
+          <RecipeComments recipeKey={recipeKey} canPost />
+        </div>
+      )}
     </article>
   );
 }
