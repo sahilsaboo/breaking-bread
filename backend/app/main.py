@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, cookalong, favorites, scaling, search, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, ratings, scaling, search, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
@@ -25,14 +25,17 @@ from app.models import (  # noqa: E402
     CookAlongSeat,
     CookAlongUpdate,
     CreateRecipeRequest,
+    DishOfTheWeek,
     Device,
     FavoriteState,
     Job,
     JoinCookAlong,
     MealPlan,
+    MyRating,
     NewCookAlong,
     NewComment,
     PlanRequest,
+    RatingRequest,
     Recipe,
     RestoreRequest,
     ScaleStepsRequest,
@@ -110,6 +113,16 @@ def search_recipes(q: str = Query(min_length=2, max_length=200)) -> list[SearchR
     """Shared recipes that fit a vibe ("cozy and cheap", "high protein, no oven"),
     best first, each with a one-line reason. Empty if the shared database is off."""
     return search.search(q)
+
+
+@router.get("/recipes/dish-of-the-week")
+def dish_of_the_week() -> DishOfTheWeek | None:
+    """The best-rated recipe from ratings given since Monday (US Eastern), or null
+    if nobody has rated anything this week or the shared database is off."""
+    try:
+        return ratings.dish_of_the_week()
+    except favorites.FavoritesUnavailable:
+        return None
 
 
 @router.get("/recipes/shared/{key}")
@@ -228,6 +241,20 @@ def update_cookalong_member(code: str, member_id: str, body: CookAlongUpdate) ->
 @router.delete("/cookalongs/{code}/members/{member_id}", status_code=204)
 def leave_cookalong(code: str, member_id: str) -> None:
     _favorites_call(cookalong.leave, code, member_id)
+
+
+# --- Ratings (docs/decisions.md #21) -------------------------------------------
+
+
+@router.put("/devices/{device_id}/ratings/{recipe_key}")
+def rate_recipe(device_id: str, recipe_key: str, body: RatingRequest) -> MyRating:
+    """Rate a recipe 1-5 stars after cooking it; rating again replaces the old one."""
+    return _favorites_call(ratings.rate, device_id, recipe_key, body.stars)
+
+
+@router.get("/devices/{device_id}/ratings/{recipe_key}")
+def my_rating(device_id: str, recipe_key: str) -> MyRating:
+    return _favorites_call(ratings.mine, device_id, recipe_key)
 
 
 @router.post("/devices", status_code=201)

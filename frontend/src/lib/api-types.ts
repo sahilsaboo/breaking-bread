@@ -100,6 +100,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/dish-of-the-week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dish Of The Week
+         * @description The best-rated recipe from ratings given since Monday (US Eastern), or null
+         *     if nobody has rated anything this week or the shared database is off.
+         */
+        get: operations["dish_of_the_week_api_recipes_dish_of_the_week_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/shared/{key}": {
         parameters: {
             query?: never;
@@ -331,6 +352,27 @@ export interface paths {
         patch: operations["update_cookalong_member_api_cookalongs__code__members__member_id__patch"];
         trace?: never;
     };
+    "/api/devices/{device_id}/ratings/{recipe_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Rating */
+        get: operations["my_rating_api_devices__device_id__ratings__recipe_key__get"];
+        /**
+         * Rate Recipe
+         * @description Rate a recipe 1-5 stars after cooking it; rating again replaces the old one.
+         */
+        put: operations["rate_recipe_api_devices__device_id__ratings__recipe_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -555,6 +597,25 @@ export interface components {
              */
             sync_code: string;
         };
+        /** DishOfTheWeek */
+        DishOfTheWeek: {
+            recipe: components["schemas"]["SharedRecipe"];
+            /**
+             * Average
+             * @description Average stars from ratings given this week, 1 decimal
+             */
+            average: number;
+            /**
+             * Ratings
+             * @description How many ratings it got this week
+             */
+            ratings: number;
+            /**
+             * Week Start
+             * @description Monday 00:00 US Eastern, ISO 8601
+             */
+            week_start: string;
+        };
         /** FavoriteState */
         FavoriteState: {
             /** Recipe Key */
@@ -714,6 +775,16 @@ export interface components {
              */
             recipe_key?: string | null;
         };
+        /** MyRating */
+        MyRating: {
+            /** Recipe Key */
+            recipe_key: string;
+            /**
+             * Stars
+             * @description This browser's rating, or null if it hasn't rated the recipe
+             */
+            stars: number | null;
+        };
         /** NewComment */
         NewComment: {
             /** Recipe Key */
@@ -767,6 +838,11 @@ export interface components {
              * @enum {string}
              */
             price_type: "store price" | "estimate";
+        };
+        /** RatingRequest */
+        RatingRequest: {
+            /** Stars */
+            stars: number;
         };
         /**
          * Recipe
@@ -1149,6 +1225,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dish_of_the_week_api_recipes_dish_of_the_week_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishOfTheWeek"] | null;
                 };
             };
         };
@@ -1568,6 +1664,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CookAlong"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_rating_api_devices__device_id__ratings__recipe_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                recipe_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRating"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_recipe_api_devices__device_id__ratings__recipe_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                recipe_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRating"];
                 };
             };
             /** @description Validation Error */

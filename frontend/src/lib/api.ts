@@ -16,6 +16,8 @@ export type SharedRecipe = Schemas["SharedRecipe"];
 export type SearchResult = Schemas["SearchResult"];
 export type WeekPlan = Schemas["WeekPlan"];
 export type Comment = Schemas["Comment"];
+export type DishOfTheWeek = Schemas["DishOfTheWeek"];
+export type MyRating = Schemas["MyRating"];
 export type CookAlong = Schemas["CookAlong"];
 export type CookAlongSeat = Schemas["CookAlongSeat"];
 export type CookAlongUpdate = Schemas["CookAlongUpdate"];
@@ -96,6 +98,14 @@ export const api = {
   leaveCookAlong: (code: string, memberId: string) =>
     request<void>(`/cookalongs/${encodeURIComponent(code)}/members/${encodeURIComponent(memberId)}`, {
       method: "DELETE",
+    }),
+  dishOfTheWeek: () => request<DishOfTheWeek | null>("/recipes/dish-of-the-week"),
+  myRating: (deviceId: string, recipeKey: string) =>
+    request<MyRating>(`/devices/${encodeURIComponent(deviceId)}/ratings/${encodeURIComponent(recipeKey)}`),
+  rate: (deviceId: string, recipeKey: string, stars: number) =>
+    request<MyRating>(`/devices/${encodeURIComponent(deviceId)}/ratings/${encodeURIComponent(recipeKey)}`, {
+      method: "PUT",
+      body: JSON.stringify({ stars }),
     }),
   listComments: (recipeKey: string, deviceId?: string) =>
     request<Comment[]>(
