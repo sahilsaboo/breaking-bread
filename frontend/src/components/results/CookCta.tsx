@@ -50,7 +50,7 @@ export function CookCta({ steps, href }: { steps: Step[]; href: string }) {
       {/* Keeps "Start cooking" in reach while scrolling the grocery list; hides once the card above shows. */}
       {!inView && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-xl">
+          <div className="mx-auto max-w-3xl">
             <Link href={href} className="btn-primary">
               Start cooking →
             </Link>

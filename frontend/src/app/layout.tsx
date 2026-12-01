@@ -30,19 +30,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${nunito.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="bg-accent shadow-[0_4px_16px_-6px_rgb(14_50_51/0.5)]">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <Link href="/" aria-label="Breaking Bread home">
               <Image src="/logo-light.png" alt="Breaking Bread" width={939} height={772} preload className="h-16 w-auto sm:h-20" />
             </Link>
             <HeaderTagline />
-            <nav className="ml-auto flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
+            {/* Favorites live in the home page's left column, so the header only links to the week. */}
+            <nav className="ml-auto flex shrink-0 items-center">
               <WeekLink />
-              <Link
-                href="/#my-favorites"
-                className="shrink-0 rounded-lg px-3 py-2 font-bold text-accent-fg underline-offset-4 hover:underline"
-              >
-                My favorites
-              </Link>
             </nav>
           </div>
         </header>
