@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api, ApiError, type Device, type SharedRecipe } from "@/lib/api";
-import { saveDevice, useDevice } from "@/lib/device";
+import { previousDevice, saveDevice, switchDevice, useDevice } from "@/lib/device";
 
 import { Notice } from "../Notice";
 import { RecipeList } from "./RecipeList";
@@ -33,7 +33,7 @@ export function FavoritesPanel() {
 
   function restored(d: Device, list: SharedRecipe[]) {
     setLoaded({ deviceId: d.device_id, recipes: list });
-    saveDevice(d);
+    switchDevice(d);
   }
 
   return (
@@ -64,21 +64,91 @@ export function FavoritesPanel() {
             Write this down. Type it on another phone or laptop, or here after clearing your browser, to get these
             favorites back. Anyone with the code can see and change them.
           </p>
+          <SwitchOptions device={device} onSwitched={restored} />
         </div>
       )}
 
-      <RestoreForm onRestored={restored} hasDevice={!!device} />
+      <RestoreForm onRestored={restored} currentCode={device?.sync_code ?? null} />
     </section>
+  );
+}
+
+/** Ways out after typing the wrong code: go back to the previous one, or start over with a new one. */
+function SwitchOptions({ device, onSwitched }: { device: Device; onSwitched: (d: Device, list: SharedRecipe[]) => void }) {
+  // Only rendered once the browser's device is known, so reading storage here is safe;
+  // switching changes `device`, which re-renders this with the new previous one.
+  const stored = previousDevice();
+  const previous = stored && stored.device_id !== device.device_id ? stored : null;
+  const [busy, setBusy] = useState<"back" | "fresh" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function switchBack() {
+    if (!previous) return;
+    setBusy("back");
+    setError(null);
+    try {
+      // Checks the old code still exists (devices with nothing saved are cleaned up after 30 days).
+      const d = await api.restoreDevice(previous.sync_code);
+      onSwitched(d, await api.listFavorites(d.device_id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't switch back. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function startFresh() {
+    setBusy("fresh");
+    setError(null);
+    try {
+      onSwitched(await api.createDevice(), []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't make a new code. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-sm">
+      {previous && (
+        <p>
+          You switched from <span className="font-mono font-bold">{previous.sync_code}</span>.{" "}
+          <button
+            type="button"
+            onClick={switchBack}
+            disabled={busy !== null}
+            className="font-semibold text-accent-ink underline underline-offset-4"
+          >
+            {busy === "back" ? "Switching…" : "Switch back"}
+          </button>
+        </p>
+      )}
+      <p className="text-muted">
+        Not your code?{" "}
+        <button
+          type="button"
+          onClick={startFresh}
+          disabled={busy !== null}
+          className="font-semibold text-accent-ink underline underline-offset-4"
+        >
+          {busy === "fresh" ? "Making a new code…" : "Start fresh with a new code"}
+        </button>
+        . The favorites under {device.sync_code} stay with that code.
+      </p>
+      {error && <p className="text-danger">{error}</p>}
+    </div>
   );
 }
 
 function RestoreForm({
   onRestored,
-  hasDevice,
+  currentCode,
 }: {
   onRestored: (d: Device, list: SharedRecipe[]) => void;
-  hasDevice: boolean;
+  currentCode: string | null;
 }) {
+  const hasDevice = currentCode !== null;
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -117,7 +187,16 @@ function RestoreForm({
       <label htmlFor="sync-code" className="font-extrabold">
         {hasDevice ? "Switch to another sync code" : "Have a sync code?"}
       </label>
-      <p className="-mt-2 text-sm text-muted">Two words, like CrispyBasil. Capitals don&apos;t matter.</p>
+      <p className="-mt-2 text-sm text-muted">
+        Two words, like CrispyBasil. Capitals don&apos;t matter.
+        {hasDevice && (
+          <>
+            {" "}
+            Your current code, <span className="font-mono font-bold">{currentCode}</span>, is kept so you can switch
+            back.
+          </>
+        )}
+      </p>
       <input
         id="sync-code"
         className="input"
