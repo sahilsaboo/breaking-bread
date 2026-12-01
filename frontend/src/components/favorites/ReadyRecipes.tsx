@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { api, ApiError, type RecipeFilter, type SearchResult, type SharedRecipe } from "@/lib/api";
+import { useDevice } from "@/lib/device";
+import { favoritesFor } from "@/lib/favorites";
 
 import { DietLegend, FILTER_LABELS } from "../RecipeFacts";
 import { Spinner } from "../Spinner";
@@ -10,6 +12,12 @@ import { DishOfTheWeek } from "../ratings/DishOfTheWeek";
 import { RecipeList } from "./RecipeList";
 
 const IDEAS = ["Cheap and filling", "High protein", "Cozy comfort food", "Quick, under 20 minutes"];
+// Popular shows this many. It asks for more, since recipes you saved are left
+// out (they're already in Your favorites right above).
+const SHOWN = 12;
+const FETCHED = 30;
+const NONE = new Set<string>();
+
 const FILTERS: RecipeFilter[] = ["vegetarian", "vegan", "gluten_free", "dairy_free", "high_protein", "quick"];
 
 /** Same rule as the backend (app/favorites.py `matches`), for search results. */
@@ -33,7 +41,19 @@ export function ReadyRecipes() {
   const [filters, setFilters] = useState<RecipeFilter[]>([]);
   const [filtered, setFiltered] = useState<{ forKey: string; recipes: SharedRecipe[] } | null>(null);
   const filterKey = filters.join(",");
-  const fitting = filters.length === 0 ? recipes : filtered?.forKey === filterKey ? filtered.recipes : null;
+  // Recipes this browser saved, left out of Popular; waits for them so they don't flash in and out.
+  const device = useDevice();
+  const [saved, setSaved] = useState<{ deviceId: string; keys: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!device) return;
+    favoritesFor(device.device_id)
+      .then((list) => setSaved({ deviceId: device.device_id, keys: new Set(list.map((r) => r.key)) }))
+      .catch(() => setSaved({ deviceId: device.device_id, keys: NONE }));
+  }, [device]);
+  const savedKeys = device === null ? NONE : device && saved?.deviceId === device.device_id ? saved.keys : null;
+  const listed = filters.length === 0 ? recipes : filtered?.forKey === filterKey ? filtered.recipes : null;
+  const fitting =
+    listed === null || savedKeys === null ? null : listed.filter((r) => !savedKeys.has(r.key)).slice(0, SHOWN);
 
   function toggleFilter(f: RecipeFilter) {
     const next = filters.includes(f) ? filters.filter((x) => x !== f) : FILTERS.filter((x) => x === f || filters.includes(x));
@@ -41,13 +61,13 @@ export function ReadyRecipes() {
     if (next.length === 0) return;
     const key = next.join(",");
     api
-      .popularRecipes(next)
+      .popularRecipes(next, FETCHED)
       .then((list) => setFiltered({ forKey: key, recipes: list }))
       .catch(() => setFiltered({ forKey: key, recipes: [] }));
   }
 
   useEffect(() => {
-    api.popularRecipes().then(setRecipes).catch(() => setRecipes([]));
+    api.popularRecipes([], FETCHED).then(setRecipes).catch(() => setRecipes([]));
   }, []);
 
   async function find(words: string) {
@@ -195,7 +215,11 @@ export function ReadyRecipes() {
           {fitting === null ? (
             <p className="text-sm text-muted">Loading recipes…</p>
           ) : fitting.length === 0 ? (
-            <p className="text-sm text-muted">No recipes fit those filters yet. Try turning one off.</p>
+            <p className="text-sm text-muted">
+              {filters.length > 0
+                ? "No recipes fit those filters yet (besides ones you saved). Try turning one off."
+                : "You've saved every popular recipe. They're in Your favorites above."}
+            </p>
           ) : (
             <RecipeList recipes={fitting} label={filters.length === 0 ? "Popular recipes" : "Recipes that fit"} />
           )}

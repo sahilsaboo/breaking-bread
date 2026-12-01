@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { api, ApiError, type Device, type SharedRecipe } from "@/lib/api";
 import { previousDevice, saveDevice, useDevice } from "@/lib/device";
+import { favoritesFor } from "@/lib/favorites";
 
 import { Notice } from "../Notice";
 import { RecipeList } from "./RecipeList";
@@ -25,8 +26,7 @@ export function FavoritesPanel() {
 
   useEffect(() => {
     if (!device) return;
-    api
-      .listFavorites(device.device_id)
+    favoritesFor(device.device_id)
       .then((recipes) => setLoaded({ deviceId: device.device_id, recipes }))
       .catch((err) => {
         // 404: cleaned up on the server after 30 quiet days with nothing saved.
