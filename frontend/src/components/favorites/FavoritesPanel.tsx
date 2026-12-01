@@ -14,8 +14,8 @@ import { Spinner } from "../Spinner";
 import { HeartIcon } from "./FavoriteButton";
 
 // The home page's favorites: a row of recipe cards under the start button.
-// Hidden until something is saved. The sync code lives in <SyncBar> at the
-// top of the page; restoring a code there changes the device, and this row
+// Hidden until something is saved. The sync code lives in the header's
+// <SyncMenu>; restoring a code there changes the device, and this row
 // reloads for it.
 export function FavoritesPanel() {
   const device = useDevice();
@@ -54,59 +54,6 @@ export function FavoritesPanel() {
     <section id="my-favorites" className="scroll-mt-6" aria-labelledby="favorites-heading">
       <FavoritesCarousel recipes={recipes} header={header} />
     </section>
-  );
-}
-
-/**
- * One slim line at the top of the home page: this browser's sync code and a
- * way to use another, or "Have a sync code?" before anything is saved. The
- * full options open in a small panel underneath.
- */
-export function SyncBar() {
-  const device = useDevice();
-  const [open, setOpen] = useState(false);
-
-  if (device === undefined) return null; // the server can't read the browser's storage
-
-  function switched(d: Device) {
-    switchDevice(d);
-    setOpen(false);
-  }
-
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <p className="text-sm text-muted">
-        {device ? (
-          <>
-            Sync code <span className="font-mono font-bold text-foreground">{device.sync_code}</span>
-            {" · "}
-          </>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          className="font-semibold text-accent-ink underline underline-offset-4 hover:no-underline"
-        >
-          {open ? "Close" : device ? "Use a different code" : "Have a sync code? Get your favorites"}
-        </button>
-      </p>
-      {open && (
-        <div className="card flex w-full max-w-xl flex-col gap-4 text-sm">
-          {device && (
-            <>
-              <p className="text-muted">
-                Type <span className="font-mono font-bold text-foreground">{device.sync_code}</span> on another phone
-                or laptop, or here after clearing your browser, to get your favorites back. Anyone with the code can
-                see and change them.
-              </p>
-              <SwitchOptions device={device} onSwitched={switched} />
-            </>
-          )}
-          <RestoreForm onRestored={switched} currentCode={device?.sync_code ?? null} startOpen />
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -197,7 +144,7 @@ function FavoritesCarousel({ recipes, header }: { recipes: SharedRecipe[]; heade
 }
 
 /** Ways out after typing the wrong code: go back to the previous one, or start over with a new one. */
-function SwitchOptions({ device, onSwitched }: { device: Device; onSwitched: (d: Device, list: SharedRecipe[]) => void }) {
+export function SwitchOptions({ device, onSwitched }: { device: Device; onSwitched: (d: Device, list: SharedRecipe[]) => void }) {
   // Only rendered once the browser's device is known, so reading storage here is safe;
   // switching changes `device`, which re-renders this with the new previous one.
   const stored = previousDevice();
@@ -264,7 +211,7 @@ function SwitchOptions({ device, onSwitched }: { device: Device; onSwitched: (d:
   );
 }
 
-function RestoreForm({
+export function RestoreForm({
   onRestored,
   currentCode,
   startOpen = false,

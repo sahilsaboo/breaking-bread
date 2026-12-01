@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { HeaderTagline } from "@/components/HeaderTagline";
+import { SyncMenu } from "@/components/favorites/SyncMenu";
 import { WeekLink } from "@/components/week/WeekLink";
 
 import "./globals.css";
@@ -35,9 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Image src="/logo-light.png" alt="Breaking Bread" width={939} height={772} preload className="h-16 w-auto sm:h-20" />
             </Link>
             <HeaderTagline />
-            {/* Favorites live in the home page's left column, so the header only links to the week. */}
-            <nav className="ml-auto flex shrink-0 items-center">
+            {/* My week, and the rarely needed sync code as a dropdown. */}
+            <nav className="ml-auto flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
               <WeekLink />
+              <SyncMenu />
             </nav>
           </div>
         </header>
