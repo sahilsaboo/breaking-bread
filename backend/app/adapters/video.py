@@ -58,12 +58,18 @@ def fetch_metadata(url: str) -> VideoInfo:
     )
 
 
-# Only the sound is transcribed, so take the smallest file that has it: an
-# audio-only stream if the platform offers one, else the lowest-quality video
-# that has sound (TikTok usually serves only combined mp4s). Smaller files keep
-# the 512 MB free host further from its limit. No ffmpeg step is needed:
-# faster-whisper reads the audio track straight out of either file.
-AUDIO_FORMAT = "bestaudio/worst[acodec!=none][ext=mp4]/worst[acodec!=none]"
+# One download serves the transcript (sound) and the recipe card picture (a
+# late frame, app/adapters/frames.py), so take the smallest mp4 that has both
+# picture and sound: TikTok's 540p is about 4 MB a minute. [height>=360] skips
+# formats with no stated size, like TikTok's watermarked "download" file. If
+# there's no such file (some Instagram reels), fall back to any video with
+# sound, then audio only: the transcript still works and the card uses the
+# cover. No ffmpeg step: faster-whisper and PyAV read the file directly.
+AUDIO_FORMAT = (
+    "worst[height>=360][vcodec!=none][acodec!=none][ext=mp4]"
+    "/worst[vcodec!=none][acodec!=none]"
+    "/bestaudio"
+)
 
 
 def download(url: str, workdir: Path) -> Path:

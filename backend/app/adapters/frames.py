@@ -37,6 +37,7 @@ def late_frames(path: Path, positions: tuple[float, ...] = LATE_POSITIONS) -> li
     try:
         with av.open(str(path)) as container:
             if not container.streams.video:
+                log.info("No video track in %s, so no frames", path.name)
                 return []  # audio-only download (e.g. some Instagram reels)
             stream = container.streams.video[0]
             duration = (
