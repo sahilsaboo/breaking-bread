@@ -16,6 +16,9 @@ export type SharedRecipe = Schemas["SharedRecipe"];
 export type SearchResult = Schemas["SearchResult"];
 export type WeekPlan = Schemas["WeekPlan"];
 export type Comment = Schemas["Comment"];
+export type CookAlong = Schemas["CookAlong"];
+export type CookAlongSeat = Schemas["CookAlongSeat"];
+export type CookAlongUpdate = Schemas["CookAlongUpdate"];
 export type WeekRequest = Schemas["WeekRequest"];
 export type Device = Schemas["Device"];
 export type FavoriteState = Schemas["FavoriteState"];
@@ -76,6 +79,23 @@ export const api = {
     request<Step[]>(`/recipes/${encodeURIComponent(recipeId)}/steps`, {
       method: "POST",
       body: JSON.stringify({ servings }),
+    }),
+  startCookAlong: (body: { recipe_key: string; name: string; servings?: number | null }) =>
+    request<CookAlongSeat>("/cookalongs", { method: "POST", body: JSON.stringify(body) }),
+  cookAlong: (code: string) => request<CookAlong>(`/cookalongs/${encodeURIComponent(code)}`),
+  joinCookAlong: (code: string, name: string) =>
+    request<CookAlongSeat>(`/cookalongs/${encodeURIComponent(code)}/members`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  checkIn: (code: string, memberId: string, update: CookAlongUpdate) =>
+    request<CookAlong>(`/cookalongs/${encodeURIComponent(code)}/members/${encodeURIComponent(memberId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(update),
+    }),
+  leaveCookAlong: (code: string, memberId: string) =>
+    request<void>(`/cookalongs/${encodeURIComponent(code)}/members/${encodeURIComponent(memberId)}`, {
+      method: "DELETE",
     }),
   listComments: (recipeKey: string, deviceId?: string) =>
     request<Comment[]>(
