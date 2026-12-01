@@ -15,7 +15,8 @@ def fresh(monkeypatch):
 
 def test_keyword_search_in_stub_mode(fakes, db, monkeypatch):  # noqa: F811
     fresh(monkeypatch)
-    first = run(Store())
+    first = run(Store())  # the fakes fixture runs the pipeline in real mode with a fake Claude
+    monkeypatch.setattr("app.pipeline.extract.pipeline_mode", lambda: "stub")
     word = first.recipe.ingredients[0].name.split()[0]
     r = TestClient(app).get("/api/recipes/search", params={"q": word})
     assert r.status_code == 200
