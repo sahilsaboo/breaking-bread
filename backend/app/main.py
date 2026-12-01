@@ -16,16 +16,21 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, favorites, scaling, search, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, scaling, search, step_upgrade, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
     Comment,
+    CookAlong,
+    CookAlongSeat,
+    CookAlongUpdate,
     CreateRecipeRequest,
     Device,
     FavoriteState,
     Job,
+    JoinCookAlong,
     MealPlan,
+    NewCookAlong,
     NewComment,
     PlanRequest,
     Recipe,
@@ -167,7 +172,7 @@ def plan_week(body: WeekRequest) -> WeekPlan:
 def _favorites_call(fn, *args):
     try:
         return fn(*args)
-    except comments.Rejected as e:
+    except (comments.Rejected, cookalong.Rejected) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except favorites.NotFound as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -193,6 +198,36 @@ def add_comment(device_id: str, body: NewComment) -> Comment:
 @router.delete("/devices/{device_id}/comments/{comment_id}", status_code=204)
 def delete_comment(device_id: str, comment_id: str) -> None:
     _favorites_call(comments.delete, device_id, comment_id)
+
+
+# --- Social cook-along (docs/decisions.md #20) ---------------------------------
+
+
+@router.post("/cookalongs", status_code=201)
+def start_cookalong(body: NewCookAlong) -> CookAlongSeat:
+    """Start a room for a shared recipe; you're its first member. Share /c/<code>."""
+    return _favorites_call(cookalong.create, body)
+
+
+@router.get("/cookalongs/{code}")
+def get_cookalong(code: str) -> CookAlong:
+    return _favorites_call(cookalong.room, code)
+
+
+@router.post("/cookalongs/{code}/members", status_code=201)
+def join_cookalong(code: str, body: JoinCookAlong) -> CookAlongSeat:
+    return _favorites_call(cookalong.join, code, body)
+
+
+@router.patch("/cookalongs/{code}/members/{member_id}")
+def update_cookalong_member(code: str, member_id: str, body: CookAlongUpdate) -> CookAlong:
+    """Check in every few seconds; include `step`, `done`, or `reaction` when they change. Returns the room."""
+    return _favorites_call(cookalong.touch, code, member_id, body)
+
+
+@router.delete("/cookalongs/{code}/members/{member_id}", status_code=204)
+def leave_cookalong(code: str, member_id: str) -> None:
+    _favorites_call(cookalong.leave, code, member_id)
 
 
 @router.post("/devices", status_code=201)

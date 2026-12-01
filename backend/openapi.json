@@ -569,6 +569,231 @@
         }
       }
     },
+    "/api/cookalongs": {
+      "post": {
+        "summary": "Start Cookalong",
+        "description": "Start a room for a shared recipe; you're its first member. Share /c/<code>.",
+        "operationId": "start_cookalong_api_cookalongs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCookAlong"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookAlongSeat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cookalongs/{code}": {
+      "get": {
+        "summary": "Get Cookalong",
+        "operationId": "get_cookalong_api_cookalongs__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookAlong"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cookalongs/{code}/members": {
+      "post": {
+        "summary": "Join Cookalong",
+        "operationId": "join_cookalong_api_cookalongs__code__members_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinCookAlong"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookAlongSeat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cookalongs/{code}/members/{member_id}": {
+      "patch": {
+        "summary": "Update Cookalong Member",
+        "description": "Check in every few seconds; include `step`, `done`, or `reaction` when they change. Returns the room.",
+        "operationId": "update_cookalong_member_api_cookalongs__code__members__member_id__patch",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookAlongUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookAlong"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Leave Cookalong",
+        "operationId": "leave_cookalong_api_cookalongs__code__members__member_id__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices": {
       "post": {
         "summary": "Create Device",
@@ -852,6 +1077,190 @@
           "created_at"
         ],
         "title": "Comment"
+      },
+      "CookAlong": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "6-character room code, shared as /c/<code>"
+          },
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step",
+            "description": "The shared screen's step, 1-based; one past the last step means finished"
+          },
+          "step_updated_at": {
+            "type": "string",
+            "title": "Step Updated At",
+            "description": "Changes whenever anyone moves the step; compare to know when to follow"
+          },
+          "step_updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Updated By",
+            "description": "Name of whoever moved it last"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/CookAlongMember"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "recipe_key",
+          "title",
+          "source_url",
+          "servings",
+          "step",
+          "step_updated_at",
+          "expires_at",
+          "members"
+        ],
+        "title": "CookAlong"
+      },
+      "CookAlongMember": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reaction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "help",
+                  "nice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reaction",
+            "description": "Only while recent (the last minute)"
+          },
+          "reaction_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reaction At"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "description": "Checked in within the last 30 seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "online"
+        ],
+        "title": "CookAlongMember"
+      },
+      "CookAlongSeat": {
+        "properties": {
+          "room": {
+            "$ref": "#/components/schemas/CookAlong"
+          },
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room",
+          "member_id"
+        ],
+        "title": "CookAlongSeat",
+        "description": "What joining returns: the room, and which member is you (keep `member_id`)."
+      },
+      "CookAlongUpdate": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 201.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "Move everyone's screen to this step"
+          },
+          "reaction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "help",
+                  "nice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reaction"
+          }
+        },
+        "type": "object",
+        "title": "CookAlongUpdate"
       },
       "Costs": {
         "properties": {
@@ -1215,6 +1624,21 @@
         ],
         "title": "JobStatus"
       },
+      "JoinCookAlong": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "JoinCookAlong"
+      },
       "Macros": {
         "properties": {
           "calories": {
@@ -1383,6 +1807,39 @@
           "body"
         ],
         "title": "NewComment"
+      },
+      "NewCookAlong": {
+        "properties": {
+          "recipe_key": {
+            "type": "string",
+            "title": "Recipe Key"
+          },
+          "servings": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servings"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_key",
+          "name"
+        ],
+        "title": "NewCookAlong"
       },
       "PlanRequest": {
         "properties": {

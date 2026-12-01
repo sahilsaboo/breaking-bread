@@ -65,3 +65,32 @@ export function removeFromWeek(key: string) {
 export function setWeekServings(key: string, servings: number | null) {
   save(parse(raw()).map((i) => (i.key === key ? { ...i, servings } : i)));
 }
+
+// One servings question for the whole week: null = each recipe's own size,
+// or a number applied to every meal.
+const SERVINGS_KEY = "breaking-bread-week-servings";
+
+function rawServings(): string {
+  try {
+    return localStorage.getItem(SERVINGS_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function useWeekServings(): number | null | undefined {
+  const value = useSyncExternalStore<string | undefined>(subscribe, rawServings, () => undefined);
+  if (value === undefined) return undefined;
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
+export function setWeekServingsForAll(servings: number | null) {
+  try {
+    if (servings) localStorage.setItem(SERVINGS_KEY, String(servings));
+    else localStorage.removeItem(SERVINGS_KEY);
+  } catch {
+    // Lasts for this visit only.
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}

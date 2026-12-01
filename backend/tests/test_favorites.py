@@ -1,7 +1,7 @@
 """Shared recipes, favorites, sync codes, and Popular, against a fake Supabase."""
 
 import copy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +21,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": []}
         self.calls = 0
         self.down = False
 
@@ -42,7 +42,7 @@ class FakeSupabase:
         return True
 
     def _select(self, row, select):
-        if not select:
+        if not select or select == "*":
             return copy.deepcopy(row)
         out = {}
         for part in select.replace(")", "").split(","):
@@ -71,8 +71,21 @@ class FakeSupabase:
                 found = found[: int(limit)]
             return [self._select(r, params.get("select")) for r in found]
         if method == "POST":
-            pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",)}[table]
+            pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
+                  "cookalongs": ("code",), "cookalong_members": ("id",)}[table]
             new = dict(json)
+            now = datetime.now(UTC)
+            if table == "cookalongs":
+                new.setdefault("created_at", now.isoformat())
+                new.setdefault("step", 1)
+                new.setdefault("step_updated_at", now.isoformat())
+                new.setdefault("step_updated_by", None)
+                new.setdefault("expires_at", (now + timedelta(days=1)).isoformat())
+            if table == "cookalong_members":
+                new.setdefault("id", f"20000000-0000-4000-8000-{len(rows):012d}")
+                for col, value in (("step", 1), ("done", False), ("reaction", None), ("reaction_at", None),
+                                   ("joined_at", f"{now.isoformat()}{len(rows):04d}"), ("last_seen_at", now.isoformat())):
+                    new.setdefault(col, value)
             if table == "comments":
                 new.setdefault("id", f"10000000-0000-4000-8000-{len(rows):012d}")
                 new.setdefault("created_at", datetime.now(UTC).isoformat())
