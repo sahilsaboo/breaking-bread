@@ -239,7 +239,9 @@ def update_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryLis
 
 def _store_name(device_id: str, rows: list[dict], raw: str) -> str | None:
     """The store as the user typed it, with spaces tidied, or spelled like one they
-    already have when only the capitals differ ("target" -> "Target")."""
+    already have when only the capitals differ ("target" -> "Target"). A new store
+    typed all in lowercase gets capitals ("h mart" -> "H Mart"); anything else
+    is kept as typed ("CVS", "McDonald's")."""
     name = " ".join(raw.split())
     if not name:
         return None
@@ -249,6 +251,8 @@ def _store_name(device_id: str, rows: list[dict], raw: str) -> str | None:
             return known
     if len(own) >= MAX_OWN_STORES:
         raise Rejected(f"You have {MAX_OWN_STORES} stores already. Forget one you don't use first.")
+    if name == name.lower():
+        name = " ".join(word[:1].upper() + word[1:] for word in name.split())
     return name
 
 
