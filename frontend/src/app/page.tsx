@@ -9,7 +9,7 @@ import { ReadyRecipes } from "@/components/favorites/ReadyRecipes";
 // meal first, then favorites, then popular recipes.
 export default function Landing() {
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 pt-2 pb-12 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
+    <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pt-2 pb-12 sm:px-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14 lg:px-8">
       <div className="flex flex-col gap-10 lg:col-start-2 lg:row-start-1">
         <section className="pt-4 text-center">
           <MonoIllustration

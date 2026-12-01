@@ -147,7 +147,7 @@ export function CookMode({
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-32 lg:pb-12">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-32 sm:px-6 lg:px-8 lg:pb-12">
       {/* Top bar: back link, title, and one dot per step */}
       <div className="mb-5 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
