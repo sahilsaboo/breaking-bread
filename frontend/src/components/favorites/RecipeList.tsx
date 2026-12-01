@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { api, ApiError, pathAfterCreate, type SharedRecipe } from "@/lib/api";
+import type { SharedRecipe } from "@/lib/api";
 import { savedCountLabel } from "@/lib/format";
+import { useOpenRecipe } from "@/lib/useOpenRecipe";
 
 import { MonoIllustration } from "../Illustration";
 import { Spinner } from "../Spinner";
@@ -24,32 +23,19 @@ export function RecipeList({
   label: string;
   stacked?: boolean;
 }) {
-  const router = useRouter();
-  const [opening, setOpening] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function open(recipe: SharedRecipe) {
-    setOpening(recipe.key);
-    setError(null);
-    try {
-      const job = await api.createRecipe({ url: recipe.source_url });
-      router.push(pathAfterCreate(job));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn't open that recipe. Try again.");
-      setOpening(null);
-    }
-  }
+  const { opening, error, open } = useOpenRecipe();
 
   return (
     <>
-      <ul className="flex flex-col gap-2" aria-label={label}>
+      {/* Two columns on wide screens so rows don't stretch across the page. */}
+      <ul className={`grid gap-2 ${stacked ? "" : "md:grid-cols-2"}`} aria-label={label}>
         {recipes.map((r) => (
           <li key={r.key}>
             <button
               type="button"
               onClick={() => open(r)}
               disabled={opening !== null}
-              className="card flex w-full items-center gap-3 p-3 text-left hover:border-accent"
+              className="card flex h-full w-full items-center gap-3 p-3 text-left hover:border-accent"
             >
               <Thumbnail recipe={r} />
               <span className={`flex min-w-0 flex-1 gap-1.5 ${stacked ? "flex-col" : "items-center justify-between gap-3"}`}>
