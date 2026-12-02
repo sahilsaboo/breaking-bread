@@ -33,6 +33,7 @@ from app.models import (  # noqa: E402
     GroceryUpdate,
     Job,
     JoinCookAlong,
+    GroceryShare,
     GroceryStorePicks,
     ItemStoreChecks,
     MealPlan,
@@ -376,6 +377,20 @@ def set_grocery_stores(device_id: str, body: GroceryStorePicks) -> GroceryList:
 def forget_grocery_store(device_id: str, store: str = Query(min_length=1, max_length=40)) -> GroceryList:
     """Take this store off every item and stop offering it (docs/decisions.md #26)."""
     return _favorites_call(groceries.forget_store, device_id, store)
+
+
+@router.post("/devices/{device_id}/groceries/share")
+def share_groceries(device_id: str) -> GroceryShare:
+    """This browser's share link for its list (made the first time; docs/decisions.md #28).
+    Anyone with it can change the list. Every groceries route also takes "gl_<token>"
+    as the list id, so the link works without the owner's device id."""
+    return _favorites_call(groceries.share, device_id)
+
+
+@router.delete("/devices/{device_id}/groceries/share", status_code=204)
+def stop_sharing_groceries(device_id: str) -> None:
+    """Turn the share link off; sharing again makes a new one."""
+    _favorites_call(groceries.stop_sharing, device_id)
 
 
 @router.get("/devices/{device_id}/groceries/store-hints")

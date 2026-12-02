@@ -507,6 +507,11 @@ class NewGroceryExtra(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class GroceryShare(BaseModel):
+    token: str
+    path: str = Field(description='Where the link opens, like "/g/<token>". The API takes "gl_<token>" as the list id')
+
+
 class GroceryStorePicks(BaseModel):
     item_ids: list[str] = Field(min_length=1, max_length=300)
     store: str | None = Field(
