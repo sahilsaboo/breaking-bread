@@ -400,9 +400,9 @@ function GroceryRow({
             onClick={onPickOpen}
             aria-expanded={picking}
             aria-controls={pickerId}
-            className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
+            className={`rounded-full py-0.5 text-sm font-semibold ${
               item.store
-                ? "bg-accent-soft text-accent-ink hover:bg-accent hover:text-accent-fg"
+                ? "bg-accent-soft px-2.5 text-accent-ink hover:bg-accent hover:text-accent-fg"
                 : "text-muted underline underline-offset-4 hover:text-accent-ink"
             }`}
           >
@@ -501,7 +501,7 @@ function StorePicker({
         <input
           id={`${id}-new`}
           className="input flex-1 py-2"
-          placeholder="Another store: Costco, H Mart…"
+          placeholder="Another store"
           value={typed}
           maxLength={40}
           onChange={(e) => setTyped(e.target.value)}

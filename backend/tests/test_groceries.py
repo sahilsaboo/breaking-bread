@@ -147,10 +147,14 @@ def test_forget_a_store(fakes, db):  # noqa: F811
     client = TestClient(app)
     me = setup(client)
     rice = by_name(week(client, me, [KEY]).json())["rice"]
-    store(client, me, rice, "Costco")
+    # A new store typed in lowercase gets capitals; others are kept as typed.
+    assert by_name(store(client, me, rice, "costco").json())["rice"]["store"] == "Costco"
+    garlic = by_name(client.get(f"/api/devices/{me}/groceries").json())["garlic"]
+    assert by_name(store(client, me, garlic, "h  mart").json())["garlic"]["store"] == "H Mart"
+    assert by_name(store(client, me, garlic, "CVS").json())["garlic"]["store"] == "CVS"
     forgot = client.delete(f"/api/devices/{me}/groceries/stores", params={"store": "costco"}).json()
     assert by_name(forgot)["rice"]["store"] is None
-    assert forgot["own_stores"] == [] and "Costco" not in forgot["stores"]
+    assert forgot["own_stores"] == ["CVS"] and "Costco" not in forgot["stores"]
     client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
     assert by_name(week(client, me, [KEY]).json())["rice"]["store"] is None
 
