@@ -507,6 +507,13 @@ class NewGroceryExtra(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class GroceryStorePicks(BaseModel):
+    item_ids: list[str] = Field(min_length=1, max_length=300)
+    store: str | None = Field(
+        max_length=40, description="Buy these items (and others with their names) here, remembered; null takes them off any store"
+    )
+
+
 class GroceryUpdate(BaseModel):
     checked: bool | None = None
     store: str | None = Field(

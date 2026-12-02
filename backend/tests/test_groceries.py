@@ -172,3 +172,35 @@ def test_store_limits(fakes, db, monkeypatch):  # noqa: F811
     assert store(client, me, items[1], "costco").status_code == 200
     assert store(client, me, items[1], "Whole Foods").status_code == 200
     assert store(client, me, items[1], "x" * 41).status_code == 422
+
+
+def test_pick_a_store_for_several(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    job = app_store.create_job(url=URL, text=None)
+    recipe_id = wait(app_store, job.job_id).recipe_id
+    items = by_name(week(client, me, [KEY]).json())
+    client.put(f"/api/devices/{me}/groceries/recipe", json={"recipe_id": recipe_id})
+    picks = {"item_ids": [items["rice"]["id"], items["garlic"]["id"]], "store": "trader joe's"}
+    done = client.put(f"/api/devices/{me}/groceries/stores", json=picks).json()
+    # Both picked, spelled like the offered store, and the recipe's rice and garlic moved too.
+    assert {(i["source"], i["name"]): i["store"] for i in done["items"]} == {
+        ("week", "rice"): "Trader Joe's", ("week", "garlic"): "Trader Joe's", ("week", "butter"): None,
+        (f"recipe:{KEY}", "rice"): "Trader Joe's", (f"recipe:{KEY}", "garlic"): "Trader Joe's",
+        (f"recipe:{KEY}", "butter"): None,
+    }
+    # Remembered for next time.
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
+    again = by_name(week(client, me, [KEY]).json())
+    assert again["rice"]["store"] == again["garlic"]["store"] == "Trader Joe's"
+
+    # null takes them off any store and forgets them.
+    cleared = client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": [again["rice"]["id"], again["garlic"]["id"]], "store": None})
+    assert all(i["store"] is None for i in cleared.json()["items"])
+    client.delete(f"/api/devices/{me}/groceries/sources", params={"source": "week"})
+    assert by_name(week(client, me, [KEY]).json())["rice"]["store"] is None
+
+    # Unknown or malformed ids.
+    assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": ["00000000-0000-4000-8000-000000000000"], "store": "Target"}).status_code == 404
+    assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": ["nope"], "store": "Target"}).status_code == 404
+    assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": [], "store": "Target"}).status_code == 422

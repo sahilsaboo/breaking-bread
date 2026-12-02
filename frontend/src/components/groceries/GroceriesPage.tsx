@@ -53,6 +53,9 @@ export function GroceriesPage() {
   const pending = useRef(0);
   const skipped = useRef(false);
   const [hints, setHints] = useState<Record<string, ShownHint>>({});
+  // "Pick stores" mode: tap items to select them, then one store for all of them.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
   const apply = useCallback((deviceId: string, list: GroceryList) => setLoaded({ deviceId, list }), []);
 
@@ -135,6 +138,38 @@ export function GroceriesPage() {
     change(null, (id) => api.setGroceryStore(id, item.id, store));
   }
 
+  /** Several items to one store (null: none) in one request; same-name items move too, as on the server. */
+  function pickStores(ids: string[], store: string | null) {
+    if (ids.length === 0) return;
+    setLoaded((l) => {
+      if (!l) return l;
+      const keys = new Set(l.list.items.filter((i) => ids.includes(i.id)).map((i) => nameKey(i.name)));
+      return { ...l, list: { ...l.list, items: l.list.items.map((i) => (keys.has(nameKey(i.name)) ? { ...i, store } : i)) } };
+    });
+    change(null, (id) => api.setGroceryStores(id, ids, store));
+  }
+
+  function toggleSelected(ids: string[], on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  function startSelecting() {
+    setPicking(null);
+    setSelecting(true);
+  }
+
+  function stopSelecting() {
+    setSelecting(false);
+    setSelected(new Set());
+  }
+
   function forgetStore(store: string) {
     change(null, (id) => api.forgetGroceryStore(id, store));
   }
@@ -175,6 +210,15 @@ export function GroceriesPage() {
   const localWeek = week && week.length > 0 ? weekRequest() : null;
   const hasWeekItems = list?.items.some((i) => i.source === "week") ?? false;
   const anyChecked = list?.items.some((i) => i.checked) ?? false;
+  // Items with a "Likely at" suggestion showing, by store, for "Use suggested stores".
+  const suggested = new Map<string, string[]>();
+  for (const item of list?.items ?? []) {
+    const store = shownHint(hints[item.id], item)?.suggested_store;
+    if (store) suggested.set(store, [...(suggested.get(store) ?? []), item.id]);
+  }
+  const suggestedCount = [...suggested.values()].reduce((n, ids) => n + ids.length, 0);
+  // Selected items still on the list and not checked off (the list can change underneath).
+  const selectedIds = (list?.items ?? []).filter((i) => !i.checked && selected.has(i.id)).map((i) => i.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -267,27 +311,47 @@ export function GroceriesPage() {
             </div>
           ) : (
             <>
-              <div role="group" aria-label="Show the list" className="flex gap-1 self-start rounded-full bg-accent-soft p-1">
-                {(
-                  [
-                    ["source", "By recipe"],
-                    ["store", "By store"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={view === value}
-                    onClick={() => switchView(value)}
-                    className={`rounded-full px-4 py-1.5 text-sm font-bold ${
-                      view === value ? "bg-accent text-accent-fg" : "text-accent-ink hover:bg-card"
-                    }`}
-                  >
-                    {label}
+              <div className="flex flex-wrap items-center gap-2">
+                <div role="group" aria-label="Show the list" className="flex gap-1 rounded-full bg-accent-soft p-1">
+                  {(
+                    [
+                      ["source", "By recipe"],
+                      ["store", "By store"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={view === value}
+                      onClick={() => switchView(value)}
+                      className={`rounded-full px-4 py-1.5 text-sm font-bold ${
+                        view === value ? "bg-accent text-accent-fg" : "text-accent-ink hover:bg-card"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {!selecting && (
+                  <button type="button" className="btn-secondary py-1.5 text-sm" onClick={startSelecting}>
+                    Pick stores for several
                   </button>
-                ))}
+                )}
+                {!selecting && suggestedCount > 0 && (
+                  <button
+                    type="button"
+                    className="btn-secondary py-1.5 text-sm"
+                    title="Our guesses from what each store usually sells, not live stock"
+                    onClick={() => suggested.forEach((ids, store) => pickStores(ids, store))}
+                  >
+                    Use {suggestedCount} suggested {suggestedCount === 1 ? "store" : "stores"}
+                  </button>
+                )}
               </div>
-              {view === "store" && !list.items.some((i) => i.store) && (
+              {selecting && (
+                <p className="text-muted">Tap items to select them, then pick a store at the bottom of the screen.</p>
+              )}
+              {!selecting && view === "store" && !list.items.some((i) => i.store) && (
                 <p className="text-muted">
                   Tap &ldquo;Pick a store&rdquo; under an item to say where you&apos;ll buy it. We&apos;ll remember it
                   for next time.
@@ -301,7 +365,13 @@ export function GroceriesPage() {
               <section key={section.id} aria-label={section.title} className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-lg font-extrabold tracking-tight">{section.title}</h2>
-                  {view === "store" ? (
+                  {selecting ? (
+                    <SelectAll
+                      ids={section.items.filter((i) => !i.checked).map((i) => i.id)}
+                      selected={selected}
+                      onChange={toggleSelected}
+                    />
+                  ) : view === "store" ? (
                     section.remaining > 0 && (
                       <span className="text-sm font-semibold text-muted tabular-nums">
                         {approxMoney(section.remaining)} left
@@ -332,6 +402,9 @@ export function GroceriesPage() {
                       stores={list.stores}
                       ownStores={list.own_stores}
                       onToggle={() => toggle(item)}
+                      selecting={selecting}
+                      selected={selected.has(item.id)}
+                      onSelect={() => toggleSelected([item.id], !selected.has(item.id))}
                       hint={shownHint(hints[item.id], item)}
                       onPickOpen={() => setPicking(picking === item.id ? null : item.id)}
                       loadChecks={() => withDevice((id) => api.groceryItemStores(id, item.id))}
@@ -348,7 +421,23 @@ export function GroceriesPage() {
               </section>
             ))}
 
-          {anyChecked && (
+          {selecting && (
+            <>
+              {/* Room to scroll the last items above the store bar. */}
+              <div aria-hidden className="h-44" />
+              <StoreBar
+                stores={list.stores}
+                count={selectedIds.length}
+                onPick={(store) => {
+                  pickStores(selectedIds, store);
+                  setSelected(new Set());
+                }}
+                onDone={stopSelecting}
+              />
+            </>
+          )}
+
+          {anyChecked && !selecting && (
             <button
               type="button"
               className="btn-secondary w-fit"
@@ -371,6 +460,9 @@ function GroceryRow({
   stores,
   ownStores,
   hint,
+  selecting,
+  selected,
+  onSelect,
   onToggle,
   onPickOpen,
   loadChecks,
@@ -384,6 +476,9 @@ function GroceryRow({
   stores: string[];
   ownStores: string[];
   hint: StoreHint | null;
+  selecting: boolean;
+  selected: boolean;
+  onSelect: () => void;
   onToggle: () => void;
   onPickOpen: () => void;
   loadChecks: () => Promise<ItemStoreChecks>;
@@ -393,11 +488,29 @@ function GroceryRow({
 }) {
   const done = item.checked;
   const pickerId = `store-picker-${item.id}`;
+  // While picking stores for several, the box selects the item instead of checking it off.
+  const choosing = selecting && !done;
   return (
-    <li className="flex flex-col px-4 py-3">
+    <li className={`flex flex-col px-4 py-3 ${selected ? "bg-accent-soft" : ""}`}>
       <div className="flex items-center gap-3">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-          <input type="checkbox" className="size-6 shrink-0 accent-accent" checked={done} onChange={onToggle} />
+        <label className={`flex min-w-0 flex-1 items-center gap-3 ${selecting && done ? "" : "cursor-pointer"}`}>
+          {choosing ? (
+            <input
+              type="checkbox"
+              className="size-6 shrink-0 accent-accent"
+              checked={selected}
+              onChange={onSelect}
+              aria-label={`Select ${item.name}`}
+            />
+          ) : (
+            <input
+              type="checkbox"
+              className="size-6 shrink-0 accent-accent"
+              checked={done}
+              onChange={onToggle}
+              disabled={selecting}
+            />
+          )}
           <Illustration
             name={ingredientIllustration(item.name)}
             size={36}
@@ -420,7 +533,7 @@ function GroceryRow({
             {approxMoney(item.line_total)}
           </span>
         )}
-        {onDelete && (
+        {onDelete && !selecting && (
           <button
             type="button"
             onClick={onDelete}
@@ -431,7 +544,8 @@ function GroceryRow({
           </button>
         )}
       </div>
-      {!done && (
+      {choosing && item.store && <p className="mt-1 pl-[5.25rem] text-sm text-muted">At {item.store}</p>}
+      {!done && !selecting && (
         <div className="mt-1 pl-[5.25rem]">
           <button
             type="button"
@@ -471,7 +585,7 @@ function GroceryRow({
           )}
         </div>
       )}
-      {picking && !done && (
+      {picking && !done && !selecting && (
         <StorePicker
           id={pickerId}
           item={item}
@@ -616,4 +730,111 @@ function shownHint(shown: ShownHint | undefined, item: GroceryEntry): StoreHint 
 
 function lowerFirst(text: string) {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** "Select all" for a section's items (or "Unselect all" once they all are). */
+function SelectAll({
+  ids,
+  selected,
+  onChange,
+}: {
+  ids: string[];
+  selected: Set<string>;
+  onChange: (ids: string[], on: boolean) => void;
+}) {
+  if (ids.length === 0) return null;
+  const all = ids.every((id) => selected.has(id));
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(ids, !all)}
+      className="text-sm font-semibold text-accent-ink underline underline-offset-4"
+    >
+      {all ? "Unselect all" : "Select all"}
+    </button>
+  );
+}
+
+/** Pinned to the bottom while picking stores for several: one tap puts every selected item at a store. */
+function StoreBar({
+  stores,
+  count,
+  onPick,
+  onDone,
+}: {
+  stores: string[];
+  count: number;
+  onPick: (store: string | null) => void;
+  onDone: () => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const none = count === 0;
+  return (
+    <div
+      role="region"
+      aria-label="Pick a store for the selected items"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-6px_rgb(23_75_76/0.2)]"
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 sm:px-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-bold" aria-live="polite">
+            {none ? "Tap items to select them" : `Buy ${count} ${count === 1 ? "item" : "items"} at:`}
+          </p>
+          <button type="button" className="btn-secondary py-1 text-sm" onClick={onDone}>
+            Done
+          </button>
+        </div>
+        <ul className="flex gap-2 overflow-x-auto pb-1">
+          {stores.map((store) => (
+            <li key={store} className="shrink-0">
+              <button
+                type="button"
+                disabled={none}
+                onClick={() => onPick(store)}
+                className="rounded-full border-2 border-border bg-card px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-accent-ink hover:border-accent hover:bg-accent-soft disabled:opacity-50"
+              >
+                {store}
+              </button>
+            </li>
+          ))}
+          <li className="shrink-0">
+            <button
+              type="button"
+              disabled={none}
+              onClick={() => onPick(null)}
+              className="rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-muted underline underline-offset-4 disabled:opacity-50"
+            >
+              No store
+            </button>
+          </li>
+        </ul>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const store = typed.trim();
+            if (store && !none) {
+              onPick(store);
+              setTyped("");
+            }
+          }}
+        >
+          <label htmlFor="store-bar-new" className="sr-only">
+            Another store
+          </label>
+          <input
+            id="store-bar-new"
+            className="input flex-1 py-2"
+            placeholder="Another store"
+            value={typed}
+            maxLength={40}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          <button type="submit" className="btn-secondary shrink-0" disabled={none || !typed.trim()}>
+            Add
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }

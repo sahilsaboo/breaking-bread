@@ -189,6 +189,12 @@ export const api = {
   /** Whether each store in the picker likely carries this item (an estimate). */
   groceryItemStores: (deviceId: string, itemId: string) =>
     request<ItemStoreChecks>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}/stores`)),
+  /** Buy several items (and others with their names) at one store, remembered; null clears them. */
+  setGroceryStores: (deviceId: string, itemIds: string[], store: string | null) =>
+    request<GroceryList>(groceryPath(deviceId, "/stores"), {
+      method: "PUT",
+      body: JSON.stringify({ item_ids: itemIds, store }),
+    }),
   forgetGroceryStore: (deviceId: string, store: string) =>
     request<GroceryList>(groceryPath(deviceId, `/stores?${new URLSearchParams({ store })}`), { method: "DELETE" }),
   deleteGrocery: (deviceId: string, itemId: string) =>

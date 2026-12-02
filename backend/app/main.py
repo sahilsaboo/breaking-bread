@@ -33,6 +33,7 @@ from app.models import (  # noqa: E402
     GroceryUpdate,
     Job,
     JoinCookAlong,
+    GroceryStorePicks,
     ItemStoreChecks,
     MealPlan,
     MyRating,
@@ -362,6 +363,13 @@ def update_grocery_item(device_id: str, item_id: str, body: GroceryUpdate) -> Gr
 @router.delete("/devices/{device_id}/groceries/items/{item_id}")
 def delete_grocery_item(device_id: str, item_id: str) -> GroceryList:
     return _favorites_call(groceries.delete_item, device_id, item_id)
+
+
+@router.put("/devices/{device_id}/groceries/stores")
+def set_grocery_stores(device_id: str, body: GroceryStorePicks) -> GroceryList:
+    """Buy several items at one store in one go (docs/decisions.md #26): same as picking
+    each, so items with the same names move too and the picks are remembered."""
+    return _favorites_call(groceries.set_stores, device_id, body)
 
 
 @router.delete("/devices/{device_id}/groceries/stores")

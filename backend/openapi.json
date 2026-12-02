@@ -1586,6 +1586,54 @@
       }
     },
     "/api/devices/{device_id}/groceries/stores": {
+      "put": {
+        "summary": "Set Grocery Stores",
+        "description": "Buy several items at one store in one go (docs/decisions.md #26): same as picking\neach, so items with the same names move too and the picks are remembered.",
+        "operationId": "set_grocery_stores_api_devices__device_id__groceries_stores_put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroceryStorePicks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "summary": "Forget Grocery Store",
         "description": "Take this store off every item and stop offering it (docs/decisions.md #26).",
@@ -2613,6 +2661,38 @@
           "remaining"
         ],
         "title": "GroceryList"
+      },
+      "GroceryStorePicks": {
+        "properties": {
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Item Ids"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store",
+            "description": "Buy these items (and others with their names) here, remembered; null takes them off any store"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_ids",
+          "store"
+        ],
+        "title": "GroceryStorePicks"
       },
       "GroceryUpdate": {
         "properties": {

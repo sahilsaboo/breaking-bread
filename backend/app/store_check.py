@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from app import favorites, groceries
 from app.adapters import claude
 from app.models import ItemStoreChecks, StoreCheck, StoreHint, StoreHints
+from app.groceries import name_key
 from app.pipeline.extract import pipeline_mode
 
 log = logging.getLogger(__name__)
@@ -69,16 +70,6 @@ note: only for unlikely, a few plain words a student would understand ("no fresh
 Answer once for every pair, using the item and store names exactly as written."""
 
 
-def name_key(text: str) -> str:
-    """Lowercase with single spaces: how items and stores are matched."""
-    return " ".join(text.lower().split())
-
-
-def _quoted(values: list[str]) -> str:
-    """A PostgREST in.(...) list, quoted so names with commas or spaces work."""
-    return "(" + ",".join('"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' for v in values) + ")"
-
-
 def _cached(items: set[str]) -> dict[tuple[str, str], StoreCheck]:
     if not items:
         return {}
@@ -86,7 +77,7 @@ def _cached(items: set[str]) -> dict[tuple[str, str], StoreCheck]:
         "GET",
         TABLE,
         params={
-            "item_name": f"in.{_quoted(sorted(items))}",
+            "item_name": f"in.{groceries.quoted_in(sorted(items))}",
             "version": f"eq.{CHECK_VERSION}",
             "select": "item_name,store,carries,note",
         },
