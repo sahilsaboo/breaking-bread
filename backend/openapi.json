@@ -1684,6 +1684,77 @@
         }
       }
     },
+    "/api/devices/{device_id}/groceries/share": {
+      "post": {
+        "summary": "Share Groceries",
+        "description": "This browser's share link for its list (made the first time; docs/decisions.md #28).\nAnyone with it can change the list. Every groceries route also takes \"gl_<token>\"\nas the list id, so the link works without the owner's device id.",
+        "operationId": "share_groceries_api_devices__device_id__groceries_share_post",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroceryShare"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop Sharing Groceries",
+        "description": "Turn the share link off; sharing again makes a new one.",
+        "operationId": "stop_sharing_groceries_api_devices__device_id__groceries_share_delete",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{device_id}/groceries/store-hints": {
       "get": {
         "summary": "Grocery Store Hints",
@@ -2661,6 +2732,25 @@
           "remaining"
         ],
         "title": "GroceryList"
+      },
+      "GroceryShare": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Where the link opens, like \"/g/<token>\". The API takes \"gl_<token>\" as the list id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "path"
+        ],
+        "title": "GroceryShare"
       },
       "GroceryStorePicks": {
         "properties": {

@@ -619,6 +619,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{device_id}/groceries/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share Groceries
+         * @description This browser's share link for its list (made the first time; docs/decisions.md #28).
+         *     Anyone with it can change the list. Every groceries route also takes "gl_<token>"
+         *     as the list id, so the link works without the owner's device id.
+         */
+        post: operations["share_groceries_api_devices__device_id__groceries_share_post"];
+        /**
+         * Stop Sharing Groceries
+         * @description Turn the share link off; sharing again makes a new one.
+         */
+        delete: operations["stop_sharing_groceries_api_devices__device_id__groceries_share_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}/groceries/store-hints": {
         parameters: {
             query?: never;
@@ -1043,6 +1069,16 @@ export interface components {
              * @constant
              */
             approximate: true;
+        };
+        /** GroceryShare */
+        GroceryShare: {
+            /** Token */
+            token: string;
+            /**
+             * Path
+             * @description Where the link opens, like "/g/<token>". The API takes "gl_<token>" as the list id
+             */
+            path: string;
         };
         /** GroceryStorePicks */
         GroceryStorePicks: {
@@ -2861,6 +2897,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GroceryList"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_groceries_api_devices__device_id__groceries_share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryShare"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_sharing_groceries_api_devices__device_id__groceries_share_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

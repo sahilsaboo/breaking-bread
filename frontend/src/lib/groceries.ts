@@ -134,3 +134,23 @@ export function setGroceryView(view: GroceryView) {
 export function nameKey(name: string): string {
   return name.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 }
+
+/** The list as plain text for a message or notes app: what's left to buy, by store when stores are set. */
+export function listAsText(list: GroceryList): string {
+  const left: GroceryList = { ...list, items: list.items.filter((i) => !i.checked) };
+  const byStore = left.items.some((i) => i.store);
+  const lines = [`Groceries (${approx(list.remaining)} left, estimated)`];
+  for (const section of groupItems(left, byStore ? "store" : "source")) {
+    lines.push("", section.title);
+    for (const i of section.items) {
+      const name = i.name.charAt(0).toUpperCase() + i.name.slice(1);
+      const count = i.packages && i.packages > 1 ? ` x${i.packages}` : "";
+      lines.push(`- ${name}${count}${i.line_total != null ? `, ${approx(i.line_total)}` : ""}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function approx(dollars: number) {
+  return `~$${dollars.toFixed(2)}`;
+}

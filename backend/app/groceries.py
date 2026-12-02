@@ -19,6 +19,8 @@ Star Market lands there again next week. Each item also keeps its full Product,
 so a real price source can fill in stores later.
 """
 
+import re
+import secrets
 import uuid
 from datetime import UTC, datetime
 
@@ -27,6 +29,7 @@ from app.costs import to_cents
 from app.models import (
     GroceryEntry,
     GroceryList,
+    GroceryShare,
     GroceryStorePicks,
     GroceryUpdate,
     MealPlan,
@@ -39,6 +42,10 @@ from app.week import WeekError, build_week
 
 TABLE = "grocery_items"
 PREFS = "grocery_store_prefs"
+SHARES = "grocery_shares"
+# A shared list's id in the API paths, in place of the owner's device id (decision #28).
+SHARE_PREFIX = "gl_"
+_SHARE_GONE = "This shared grocery list was turned off, or the link is wrong. Ask for a new link."
 WEEK = "week"
 EXTRA = "extra"
 MAX_EXTRAS = 100
@@ -57,6 +64,39 @@ def _call(method: str, table: str = TABLE, **kwargs):
         return favorites._call(method, table, **kwargs)
     except favorites.FavoritesUnavailable as e:
         raise favorites.FavoritesUnavailable(_UNAVAILABLE) from e
+
+
+def owner(list_id: str) -> str:
+    """The device whose list this is. `list_id` is the browser's own device id, or
+    "gl_<token>" from a share link, which gives the same list without the owner's
+    device id (that would also open their favorites and history)."""
+    if list_id.startswith(SHARE_PREFIX):
+        token = list_id[len(SHARE_PREFIX):]
+        rows = None
+        if re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+            rows = _call("GET", SHARES, params={"token": f"eq.{token}", "select": "device_id"})
+        if not rows:
+            raise favorites.NotFound(_SHARE_GONE)
+        return favorites._require_device(rows[0]["device_id"])
+    return favorites._require_device(list_id)
+
+
+def share(device_id: str) -> GroceryShare:
+    """This browser's share link, made the first time. Only the owner can share."""
+    device_id = favorites._require_device(device_id)
+    rows = _call("GET", SHARES, params={"device_id": f"eq.{device_id}", "select": "token"})
+    if rows:
+        token = rows[0]["token"]
+    else:
+        token = secrets.token_urlsafe(12)  # 16 characters, about 96 random bits
+        _call("POST", SHARES, json={"token": token, "device_id": device_id}, prefer="return=minimal")
+    return GroceryShare(token=token, path=f"/g/{token}")
+
+
+def stop_sharing(device_id: str) -> None:
+    """Turn the link off. Sharing again makes a new link."""
+    device_id = favorites._require_device(device_id)
+    _call("DELETE", SHARES, params={"device_id": f"eq.{device_id}"}, prefer="return=minimal")
 
 
 def name_key(name: str) -> str:
@@ -154,11 +194,11 @@ def _replace(device_id: str, source: str, title: str | None, items: list[dict]) 
 
 
 def get_list(device_id: str) -> GroceryList:
-    return _list(favorites._require_device(device_id))
+    return _list(owner(device_id))
 
 
 def sync_week(device_id: str, body: WeekRequest) -> GroceryList:
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     try:
         plan = build_week(body, ignore_unknown_owned=True)
     except WeekError as e:
@@ -182,7 +222,7 @@ def recipe_source(plan: MealPlan) -> str:
 
 
 def add_recipe(device_id: str, body: RecipeGroceriesRequest, extraction: Extraction) -> GroceryList:
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     plan = build_plan(extraction, None, body.owned_ingredient_ids, body.servings)
     _replace(device_id, recipe_source(plan), plan.title, [
         {
@@ -199,13 +239,13 @@ def add_recipe(device_id: str, body: RecipeGroceriesRequest, extraction: Extract
 
 
 def clear_source(device_id: str, source: str) -> GroceryList:
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     _call("DELETE", params={"device_id": f"eq.{device_id}", "source": f"eq.{source}"}, prefer="return=minimal")
     return _list(device_id)
 
 
 def add_extra(device_id: str, name: str) -> GroceryList:
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     name = " ".join(name.split())
     if not name:
         raise Rejected("Type what you want to add.")
@@ -228,7 +268,7 @@ def _item_id(item_id: str) -> str:
 def update_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryList:
     """Check an item off, or pick its store. A store applies to every item with the
     same name and is remembered for next time; clearing it forgets it."""
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     item_id = _item_id(item_id)
     rows = _rows(device_id)
     item = next((r for r in rows if r["id"] == item_id), None)
@@ -246,7 +286,7 @@ def update_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryLis
 def set_stores(device_id: str, body: GroceryStorePicks) -> GroceryList:
     """Buy several items at one store (or at none), in one go. Like picking each one:
     other items with the same names move too, and the picks are remembered."""
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     wanted = {_item_id(i) for i in body.item_ids}
     rows = _rows(device_id)
     chosen = [r for r in rows if r["id"] in wanted]
@@ -295,7 +335,7 @@ def _set_store(device_id: str, rows: list[dict], keys: set[str], store: str | No
 def forget_store(device_id: str, store: str) -> GroceryList:
     """Take a store off every item and stop offering it (for a typo or a store
     the user stopped going to)."""
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     target = " ".join(store.split()).casefold()
     rows = _rows(device_id)
     ids = [r["id"] for r in rows if (r.get("store") or "").casefold() == target]
@@ -309,7 +349,7 @@ def forget_store(device_id: str, store: str) -> GroceryList:
 
 
 def delete_item(device_id: str, item_id: str) -> GroceryList:
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     _call("DELETE", params={"id": f"eq.{_item_id(item_id)}", "device_id": f"eq.{device_id}"}, prefer="return=minimal")
     return _list(device_id)
 
@@ -317,6 +357,6 @@ def delete_item(device_id: str, item_id: str) -> GroceryList:
 def clear_checked(device_id: str) -> GroceryList:
     """Remove checked-off items. Checked week or recipe items come back unchecked if
     that source is sent again with them still on it."""
-    device_id = favorites._require_device(device_id)
+    device_id = owner(device_id)
     _call("DELETE", params={"device_id": f"eq.{device_id}", "checked": "eq.true"}, prefer="return=minimal")
     return _list(device_id)

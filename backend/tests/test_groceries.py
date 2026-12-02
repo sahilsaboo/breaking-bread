@@ -204,3 +204,37 @@ def test_pick_a_store_for_several(fakes, db):  # noqa: F811
     assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": ["00000000-0000-4000-8000-000000000000"], "store": "Target"}).status_code == 404
     assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": ["nope"], "store": "Target"}).status_code == 404
     assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": [], "store": "Target"}).status_code == 422
+
+
+def test_share_a_list_by_link(fakes, db):  # noqa: F811
+    client = TestClient(app)
+    me = setup(client)
+    week(client, me, [KEY])
+    link = client.post(f"/api/devices/{me}/groceries/share").json()
+    assert link["path"] == f"/g/{link['token']}" and len(link["token"]) >= 16
+    # Same link every time until sharing stops.
+    assert client.post(f"/api/devices/{me}/groceries/share").json() == link
+    shared = f"gl_{link['token']}"
+
+    # Whoever has the link sees the live list and can change all of it.
+    theirs = client.get(f"/api/devices/{shared}/groceries").json()
+    assert theirs == client.get(f"/api/devices/{me}/groceries").json()
+    rice = by_name(theirs)["rice"]
+    client.patch(f"/api/devices/{shared}/groceries/items/{rice['id']}", json={"checked": True})
+    store(client, shared, by_name(theirs)["garlic"], "Target")
+    client.post(f"/api/devices/{shared}/groceries/extras", json={"name": "oat milk"})
+    mine = by_name(client.get(f"/api/devices/{me}/groceries").json())
+    assert mine["rice"]["checked"] and mine["garlic"]["store"] == "Target" and "oat milk" in mine
+    assert client.get(f"/api/devices/{shared}/groceries/store-hints").status_code == 200
+
+    # The link doesn't give out the owner's device (favorites, history), and can't make links.
+    assert client.post(f"/api/devices/{shared}/groceries/share").status_code == 404
+    assert client.get(f"/api/devices/{shared}/favorites").status_code in (404, 422)
+    assert client.get("/api/devices/gl_not-a-real-token-at-all/groceries").status_code == 404
+    assert client.get("/api/devices/gl_x/groceries").status_code == 404
+
+    # Stop sharing: the old link stops working; sharing again makes a new one.
+    assert client.delete(f"/api/devices/{me}/groceries/share").status_code == 204
+    gone = client.get(f"/api/devices/{shared}/groceries")
+    assert gone.status_code == 404 and "turned off" in gone.json()["detail"]
+    assert client.post(f"/api/devices/{me}/groceries/share").json()["token"] != link["token"]

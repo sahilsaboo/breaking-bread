@@ -8,6 +8,7 @@ import { saveDevice, useDevice } from "@/lib/device";
 import { approxMoney } from "@/lib/format";
 import {
   groupItems,
+  listAsText,
   nameKey,
   onWeekSynced,
   setGroceryView,
@@ -35,8 +36,13 @@ const EMPTY: GroceryList = { items: [], total: 0, remaining: 0, stores: [], own_
 
 /** A hint and the store the item had when it was worked out, so a stale one isn't shown. */
 type ShownHint = { hint: StoreHint; store: string | null };
-export function GroceriesPage() {
+export function GroceriesPage({ shareToken }: { shareToken?: string } = {}) {
   const device = useDevice();
+  // A list opened from someone's share link (docs/decisions.md #28) is reached by
+  // "gl_<token>" instead of a device id; this browser's own device isn't involved.
+  const sharedId = shareToken ? `gl_${shareToken}` : null;
+  const listId = sharedId ?? device?.device_id ?? null;
+  const [gone, setGone] = useState(false);
   const week = useWeek();
   const [loaded, setLoaded] = useState<{ deviceId: string; list: GroceryList } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,18 +69,26 @@ export function GroceriesPage() {
 
   const apply = useCallback((deviceId: string, list: GroceryList) => setLoaded({ deviceId, list }), []);
 
+  /** Run a call against this list: the shared one, or this browser's own (made if needed). */
+  const onList = useCallback(
+    <T,>(call: (id: string) => Promise<T>): Promise<T> => (sharedId ? call(sharedId) : withDevice(call)),
+    [sharedId],
+  );
+
   const reload = useCallback(() => {
-    if (!device) return;
+    if (!listId) return;
     const n = ++latest.current;
     api
-      .groceries(device.device_id)
-      .then((list) => n === latest.current && apply(device.device_id, list))
+      .groceries(listId)
+      .then((list) => n === latest.current && apply(listId, list))
       .catch((err) => {
-        // 404: the device was cleaned up on the server; nothing is saved for it.
-        if (err instanceof ApiError && err.status === 404) saveDevice(null);
-        else setError(err instanceof ApiError ? err.message : "Couldn't load your grocery list.");
+        if (err instanceof ApiError && err.status === 404) {
+          // A shared link that was turned off; or our device was cleaned up (nothing is saved for it).
+          if (sharedId) setGone(true);
+          else saveDevice(null);
+        } else setError(err instanceof ApiError ? err.message : "Couldn't load your grocery list.");
       });
-  }, [device, apply]);
+  }, [listId, sharedId, apply]);
 
   useEffect(() => {
     reload();
@@ -100,7 +114,7 @@ export function GroceriesPage() {
     pending.current += 1;
     try {
       let used = "";
-      const list = await withDevice((id) => {
+      const list = await onList((id) => {
         used = id;
         return call(id);
       });
@@ -184,7 +198,7 @@ export function GroceriesPage() {
     setGroceryView(next);
   }
 
-  const list = device === null ? EMPTY : device && loaded?.deviceId === device.device_id ? loaded.list : null;
+  const list = !sharedId && device === null ? EMPTY : listId && loaded?.deviceId === listId ? loaded.list : null;
 
   // Which items go to which stores; the hints are asked for again when it changes.
   const hintKey = list
@@ -194,7 +208,7 @@ export function GroceriesPage() {
         .sort()
         .join("|")
     : "";
-  const deviceId = device?.device_id ?? null;
+  const deviceId = listId;
   useEffect(() => {
     if (!deviceId || !hintKey) return;
     // Wait for quick picks to settle; the first look at an item can take a few seconds.
@@ -235,20 +249,32 @@ export function GroceriesPage() {
       <header>
         <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
           <MonoIllustration name="shopping-cart" size={48} />
-          Groceries
+          {sharedId ? "Shared grocery list" : "Groceries"}
         </h1>
         <p className="mt-2 text-muted">
-          Your shopping list. Check things off in the store. It&apos;s kept with your sync code, so it opens on your
-          phone too.
+          {sharedId
+            ? "Someone shared their shopping list with you. Check things off, add items, or pick stores; they see your changes too."
+            : "Your shopping list. Check things off in the store. It's kept with your sync code, so it opens on your phone too."}
         </p>
       </header>
 
       {error && <Notice tone="danger">{error}</Notice>}
 
-      {list === null ? (
+      {gone ? (
+        <div className="card flex flex-col items-start gap-3">
+          <p className="font-bold">This shared list isn&apos;t available.</p>
+          <p className="text-muted">The person who shared it turned the link off, or the link is wrong. Ask them for a new one.</p>
+          <Link href="/groceries" className="btn-secondary sm:w-auto">
+            Go to my own list
+          </Link>
+        </div>
+      ) : list === null ? (
         <p className="text-muted">Loading your list…</p>
       ) : (
         <>
+          {list.items.length > 0 || !sharedId ? (
+            <ShareTools list={list} canShare={!sharedId} />
+          ) : null}
           {list.total > 0 && (
             <div className="card flex flex-wrap items-baseline justify-between gap-2 bg-accent text-accent-fg">
               <p>
@@ -260,7 +286,7 @@ export function GroceriesPage() {
             </div>
           )}
 
-          {localWeek && !hasWeekItems && (
+          {!sharedId && localWeek && !hasWeekItems && (
             <div className="card flex flex-wrap items-center justify-between gap-3">
               <p>
                 Your week has {localWeek.recipes.length} {localWeek.recipes.length === 1 ? "recipe" : "recipes"}. Add
@@ -388,9 +414,11 @@ export function GroceriesPage() {
                       </span>
                     )
                   ) : section.id === "week" ? (
-                    <Link href="/week" className="text-sm font-semibold text-accent-ink underline underline-offset-4">
-                      Change my week
-                    </Link>
+                    sharedId ? null : (
+                      <Link href="/week" className="text-sm font-semibold text-accent-ink underline underline-offset-4">
+                        Change my week
+                      </Link>
+                    )
                   ) : section.id !== "extra" ? (
                     <button
                       type="button"
@@ -417,7 +445,7 @@ export function GroceriesPage() {
                       onSelect={() => toggleSelected([item.id], !selected.has(item.id))}
                       hint={shownHint(hints[item.id], item)}
                       onPickOpen={() => setPicking(picking === item.id ? null : item.id)}
-                      loadChecks={() => withDevice((id) => api.groceryItemStores(id, item.id))}
+                      loadChecks={() => onList((id) => api.groceryItemStores(id, item.id))}
                       onPick={(store) => pickStore(item, store)}
                       onForget={forgetStore}
                       onDelete={
@@ -845,6 +873,150 @@ function StoreBar({
           </button>
         </form>
       </div>
+    </div>
+  );
+}
+
+/** "Share list" (owner only: makes a link anyone can use to change this list) and "Copy as text". */
+function ShareTools({ list, canShare }: { list: GroceryList; canShare: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<"text" | "link" | null>(null);
+  const [fallback, setFallback] = useState<string | null>(null);
+
+  async function copy(text: string, what: "text" | "link") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setFallback(null);
+      setCopied(what);
+      setTimeout(() => setCopied((c) => (c === what ? null : c)), 2000);
+    } catch {
+      setFallback(text); // No clipboard access: show it to copy by hand.
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {canShare && (
+          <button
+            type="button"
+            className="btn-secondary py-1.5 text-sm"
+            aria-expanded={open}
+            aria-controls="share-panel"
+            onClick={() => setOpen((o) => !o)}
+          >
+            Share list
+          </button>
+        )}
+        {list.items.some((i) => !i.checked) && (
+          <button type="button" className="btn-secondary py-1.5 text-sm" onClick={() => copy(listAsText(list), "text")}>
+            {copied === "text" ? "Copied!" : "Copy as text"}
+          </button>
+        )}
+      </div>
+      {open && <SharePanel copied={copied === "link"} onCopy={(link) => copy(link, "link")} onClose={() => setOpen(false)} />}
+      {fallback !== null && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="copy-fallback" className="text-sm font-semibold">
+            Copying isn&apos;t allowed here. Select this and copy it:
+          </label>
+          <textarea
+            id="copy-fallback"
+            readOnly
+            rows={Math.min(10, fallback.split("\n").length)}
+            className="input font-mono text-sm"
+            value={fallback}
+            onFocus={(e) => e.target.select()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SharePanel({
+  copied,
+  onCopy,
+  onClose,
+}: {
+  copied: boolean;
+  onCopy: (link: string) => void;
+  onClose: () => void;
+}) {
+  const [link, setLink] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const canShareNatively = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  useEffect(() => {
+    let live = true;
+    withDevice((id) => api.shareGroceries(id))
+      .then((s) => live && setLink(`${window.location.origin}${s.path}`))
+      .catch((err) => live && setProblem(err instanceof ApiError ? err.message : "Couldn't make a link. Try again."));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function stop() {
+    setStopping(true);
+    try {
+      await withDevice((id) => api.stopSharingGroceries(id));
+      onClose();
+    } catch (err) {
+      setProblem(err instanceof ApiError ? err.message : "Couldn't stop sharing. Try again.");
+      setStopping(false);
+    }
+  }
+
+  return (
+    <div id="share-panel" className="card flex flex-col gap-3">
+      <p className="font-bold">Share this list</p>
+      <p className="text-sm text-muted">
+        Anyone with the link can see and change this list: check things off, add items, and pick stores. They
+        won&apos;t see your favorites or history. Turn it off anytime.
+      </p>
+      {problem && <Notice tone="danger">{problem}</Notice>}
+      {link ? (
+        <>
+          <label htmlFor="share-link" className="sr-only">
+            Share link
+          </label>
+          <input
+            id="share-link"
+            readOnly
+            className="input py-2 text-sm"
+            value={link}
+            onFocus={(e) => e.target.select()}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-primary py-2 sm:w-auto" onClick={() => onCopy(link)}>
+              {copied ? "Copied!" : "Copy link"}
+            </button>
+            {canShareNatively && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() =>
+                  navigator.share({ title: "Our grocery list", text: "Here's our grocery list:", url: link }).catch(() => undefined)
+                }
+              >
+                Share…
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-danger"
+              disabled={stopping}
+              onClick={stop}
+            >
+              {stopping ? "Turning off…" : "Stop sharing"}
+            </button>
+          </div>
+        </>
+      ) : (
+        !problem && <p className="text-sm text-muted">Making a link…</p>
+      )}
     </div>
   );
 }

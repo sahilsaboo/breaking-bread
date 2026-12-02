@@ -29,6 +29,7 @@ export type Leftovers = Schemas["Leftovers"];
 export type CookEntry = Schemas["CookEntry"];
 export type GroceryList = Schemas["GroceryList"];
 export type GroceryEntry = Schemas["GroceryEntry"];
+export type GroceryShare = Schemas["GroceryShare"];
 export type StoreHints = Schemas["StoreHints"];
 export type StoreHint = Schemas["StoreHint"];
 export type ItemStoreChecks = Schemas["ItemStoreChecks"];
@@ -189,6 +190,9 @@ export const api = {
   /** Whether each store in the picker likely carries this item (an estimate). */
   groceryItemStores: (deviceId: string, itemId: string) =>
     request<ItemStoreChecks>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}/stores`)),
+  /** This browser's share link for its list (docs/decisions.md #28); anyone with it can change the list. */
+  shareGroceries: (deviceId: string) => request<GroceryShare>(groceryPath(deviceId, "/share"), { method: "POST" }),
+  stopSharingGroceries: (deviceId: string) => request<void>(groceryPath(deviceId, "/share"), { method: "DELETE" }),
   /** Buy several items (and others with their names) at one store, remembered; null clears them. */
   setGroceryStores: (deviceId: string, itemIds: string[], store: string | null) =>
     request<GroceryList>(groceryPath(deviceId, "/stores"), {
