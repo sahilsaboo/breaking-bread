@@ -1,6 +1,7 @@
 """Shared recipes, favorites, sync codes, and Popular, against a fake Supabase."""
 
 import copy
+import csv
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -21,7 +22,7 @@ class FakeSupabase:
     embedded table, order, limit, upserts, and the favorite_count trigger."""
 
     def __init__(self):
-        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": [], "cooks": [], "grocery_items": [], "grocery_store_prefs": []}
+        self.tables = {"recipes": [], "devices": [], "favorites": [], "comments": [], "cookalongs": [], "cookalong_members": [], "ratings": [], "step_tips": [], "cooks": [], "grocery_items": [], "grocery_store_prefs": [], "store_availability": []}
         self.calls = 0
         self.down = False
 
@@ -41,7 +42,7 @@ class FakeSupabase:
                 return False
             if op == "gte" and not (cell >= (int(value) if isinstance(cell, int) else value)):
                 return False
-            if op == "in" and str(cell) not in [v.strip('"') for v in value.strip("()").split(",")]:
+            if op == "in" and str(cell) not in next(csv.reader([value[1:-1]], escapechar="\\")):
                 return False
         return True
 
@@ -92,7 +93,8 @@ class FakeSupabase:
         if method == "POST":
             pk = {"recipes": ("key",), "devices": ("id",), "favorites": ("device_id", "recipe_key"), "comments": ("id",),
                   "cookalongs": ("code",), "cookalong_members": ("id",), "ratings": ("device_id", "recipe_key"), "step_tips": ("id",), "cooks": ("id",), "grocery_items": ("id",),
-                  "grocery_store_prefs": ("device_id", "item_name")}[table]
+                  "grocery_store_prefs": ("device_id", "item_name"),
+                  "store_availability": ("item_name", "store")}[table]
             new = dict(json)
             now = datetime.now(UTC)
             if table == "cookalongs":

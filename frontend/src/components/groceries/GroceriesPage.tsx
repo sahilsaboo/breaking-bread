@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { api, ApiError, type GroceryEntry, type GroceryList } from "@/lib/api";
+import { api, ApiError, type GroceryEntry, type GroceryList, type ItemStoreChecks, type StoreHint } from "@/lib/api";
 import { saveDevice, useDevice } from "@/lib/device";
 import { approxMoney } from "@/lib/format";
 import {
@@ -29,8 +29,12 @@ const EMPTY: GroceryList = { items: [], total: 0, remaining: 0, stores: [], own_
  * from their plan pages, and typed-in extras. Check things off in the store;
  * checked items drop to the bottom. Kept with the sync code, so it opens on
  * another phone too. Each item can get a store, and the list can be shown by
- * store instead of by recipe (docs/decisions.md #26).
+ * store instead of by recipe (docs/decisions.md #26). Store guesses flag a pick a
+ * store probably can't fill and suggest a store already on the list (#27).
  */
+
+/** A hint and the store the item had when it was worked out, so a stale one isn't shown. */
+type ShownHint = { hint: StoreHint; store: string | null };
 export function GroceriesPage() {
   const device = useDevice();
   const week = useWeek();
@@ -48,6 +52,7 @@ export function GroceriesPage() {
   // them out of order), so once nothing is waiting the list is fetched again.
   const pending = useRef(0);
   const skipped = useRef(false);
+  const [hints, setHints] = useState<Record<string, ShownHint>>({});
 
   const apply = useCallback((deviceId: string, list: GroceryList) => setLoaded({ deviceId, list }), []);
 
@@ -140,6 +145,33 @@ export function GroceriesPage() {
   }
 
   const list = device === null ? EMPTY : device && loaded?.deviceId === device.device_id ? loaded.list : null;
+
+  // Which items go to which stores; the hints are asked for again when it changes.
+  const hintKey = list
+    ? list.items
+        .filter((i) => !i.checked)
+        .map((i) => `${i.id}@${i.store ?? ""}`)
+        .sort()
+        .join("|")
+    : "";
+  const deviceId = device?.device_id ?? null;
+  useEffect(() => {
+    if (!deviceId || !hintKey) return;
+    // Wait for quick picks to settle; the first look at an item can take a few seconds.
+    const timer = setTimeout(() => {
+      // "<item id>@<store>"; ids never contain "@", store names might.
+      const stores = Object.fromEntries(
+        hintKey.split("|").map((p) => [p.slice(0, p.indexOf("@")), p.slice(p.indexOf("@") + 1)]),
+      );
+      api
+        .groceryStoreHints(deviceId)
+        .then((r) =>
+          setHints(Object.fromEntries(r.hints.map((h) => [h.item_id, { hint: h, store: stores[h.item_id] || null }]))),
+        )
+        .catch(() => undefined); // Hints are extra; the list works without them.
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [deviceId, hintKey]);
   const localWeek = week && week.length > 0 ? weekRequest() : null;
   const hasWeekItems = list?.items.some((i) => i.source === "week") ?? false;
   const anyChecked = list?.items.some((i) => i.checked) ?? false;
@@ -300,7 +332,9 @@ export function GroceriesPage() {
                       stores={list.stores}
                       ownStores={list.own_stores}
                       onToggle={() => toggle(item)}
+                      hint={shownHint(hints[item.id], item)}
                       onPickOpen={() => setPicking(picking === item.id ? null : item.id)}
+                      loadChecks={() => withDevice((id) => api.groceryItemStores(id, item.id))}
                       onPick={(store) => pickStore(item, store)}
                       onForget={forgetStore}
                       onDelete={
@@ -336,8 +370,10 @@ function GroceryRow({
   picking,
   stores,
   ownStores,
+  hint,
   onToggle,
   onPickOpen,
+  loadChecks,
   onPick,
   onForget,
   onDelete,
@@ -347,8 +383,10 @@ function GroceryRow({
   picking: boolean;
   stores: string[];
   ownStores: string[];
+  hint: StoreHint | null;
   onToggle: () => void;
   onPickOpen: () => void;
+  loadChecks: () => Promise<ItemStoreChecks>;
   onPick: (store: string | null) => void;
   onForget: (store: string) => void;
   onDelete?: () => void;
@@ -415,6 +453,22 @@ function GroceryRow({
               "Pick a store"
             )}
           </button>
+          {!item.store && hint?.suggested_store && (
+            <button
+              type="button"
+              onClick={() => onPick(hint.suggested_store!)}
+              title="A guess from what the store usually sells, not live stock"
+              className="ml-2 rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-sm font-semibold text-accent-ink hover:border-accent hover:bg-accent-soft"
+            >
+              <span aria-hidden>+ </span>Likely at {hint.suggested_store}
+            </button>
+          )}
+          {item.store && hint?.unlikely && (
+            <p className="mt-1 text-sm text-warn">
+              <span aria-hidden>⚠ </span>
+              {item.store} may not carry this{hint.note ? `: ${lowerFirst(hint.note)}` : ""}. A guess, not live stock.
+            </p>
+          )}
         </div>
       )}
       {picking && !done && (
@@ -423,6 +477,7 @@ function GroceryRow({
           item={item}
           stores={stores}
           ownStores={ownStores}
+          loadChecks={loadChecks}
           onPick={onPick}
           onForget={onForget}
         />
@@ -437,6 +492,7 @@ function StorePicker({
   item,
   stores,
   ownStores,
+  loadChecks,
   onPick,
   onForget,
 }: {
@@ -444,11 +500,29 @@ function StorePicker({
   item: GroceryEntry;
   stores: string[];
   ownStores: string[];
+  loadChecks: () => Promise<ItemStoreChecks>;
   onPick: (store: string | null) => void;
   onForget: (store: string) => void;
 }) {
   const [typed, setTyped] = useState("");
+  // Which stores probably don't carry it (null while checking; {} if the check failed).
+  const [unlikely, setUnlikely] = useState<Record<string, string | null> | null>(null);
   const own = new Set(ownStores);
+  const load = useRef(loadChecks);
+
+  useEffect(() => {
+    let live = true;
+    load
+      .current()
+      .then((r) => {
+        if (!live) return;
+        setUnlikely(Object.fromEntries(r.checks.filter((c) => c.carries === "unlikely").map((c) => [c.store, c.note ?? null])));
+      })
+      .catch(() => live && setUnlikely({}));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <div id={id} className="mt-3 flex flex-col gap-3 rounded-2xl bg-accent-soft p-3">
       <p className="text-sm font-bold">
@@ -463,7 +537,9 @@ function StorePicker({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onPick(on ? null : store)}
-                className={`rounded-full border-2 px-3 py-1 text-sm font-semibold ${
+                className={`border-2 px-3 py-1 text-left text-sm font-semibold ${
+                  unlikely && store in unlikely ? "rounded-2xl" : "rounded-full"
+                } ${
                   on
                     ? "border-accent bg-accent text-accent-fg"
                     : "border-border bg-card text-accent-ink hover:border-accent"
@@ -471,6 +547,11 @@ function StorePicker({
               >
                 {on && <span aria-hidden>✓ </span>}
                 {store}
+                {unlikely && store in unlikely && (
+                  <span className={`block text-xs font-medium ${on ? "" : "text-warn"}`}>
+                    may not carry it{unlikely[store] ? `: ${lowerFirst(unlikely[store]!)}` : ""}
+                  </span>
+                )}
               </button>
               {own.has(store) && (
                 <button
@@ -510,6 +591,9 @@ function StorePicker({
           Add
         </button>
       </form>
+      <p className="text-xs text-muted">
+        {unlikely === null ? "Checking which stores usually carry it…" : "Store guesses are estimates, not live stock."}
+      </p>
       {item.store && (
         <button
           type="button"
@@ -521,4 +605,15 @@ function StorePicker({
       )}
     </div>
   );
+}
+
+/** A hint that still fits the item: a suggestion only while it has no store, a warning only for the store it was about. */
+function shownHint(shown: ShownHint | undefined, item: GroceryEntry): StoreHint | null {
+  if (!shown || item.checked) return null;
+  if (shown.hint.suggested_store) return item.store ? null : shown.hint;
+  return shown.hint.unlikely && item.store === shown.store ? shown.hint : null;
+}
+
+function lowerFirst(text: string) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }

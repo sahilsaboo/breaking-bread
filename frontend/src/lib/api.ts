@@ -29,6 +29,10 @@ export type Leftovers = Schemas["Leftovers"];
 export type CookEntry = Schemas["CookEntry"];
 export type GroceryList = Schemas["GroceryList"];
 export type GroceryEntry = Schemas["GroceryEntry"];
+export type StoreHints = Schemas["StoreHints"];
+export type StoreHint = Schemas["StoreHint"];
+export type ItemStoreChecks = Schemas["ItemStoreChecks"];
+export type StoreCheck = Schemas["StoreCheck"];
 export type DietTag = NonNullable<SharedRecipe["diet_tags"]>[number];
 /** Diet tags plus "quick" (about 30 minutes or less), for the recipe filters. */
 export type RecipeFilter = DietTag | "quick";
@@ -180,6 +184,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(store === null ? { clear_store: true } : { store }),
     }),
+  /** Estimates (docs/decisions.md #27): picks a store probably doesn't carry, and a likely store for unpicked items. */
+  groceryStoreHints: (deviceId: string) => request<StoreHints>(groceryPath(deviceId, "/store-hints")),
+  /** Whether each store in the picker likely carries this item (an estimate). */
+  groceryItemStores: (deviceId: string, itemId: string) =>
+    request<ItemStoreChecks>(groceryPath(deviceId, `/items/${encodeURIComponent(itemId)}/stores`)),
   forgetGroceryStore: (deviceId: string, store: string) =>
     request<GroceryList>(groceryPath(deviceId, `/stores?${new URLSearchParams({ store })}`), { method: "DELETE" }),
   deleteGrocery: (deviceId: string, itemId: string) =>

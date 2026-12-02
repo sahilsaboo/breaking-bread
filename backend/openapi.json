@@ -1636,6 +1636,95 @@
         }
       }
     },
+    "/api/devices/{device_id}/groceries/store-hints": {
+      "get": {
+        "summary": "Grocery Store Hints",
+        "description": "Estimates, not live stock (docs/decisions.md #27): items picked for a store that\nprobably doesn't carry them, and for items with no store, a store already on the\nlist that likely does. Can take a few seconds the first time an item is seen.",
+        "operationId": "grocery_store_hints_api_devices__device_id__groceries_store_hints_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreHints"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/groceries/items/{item_id}/stores": {
+      "get": {
+        "summary": "Grocery Item Stores",
+        "description": "Whether each store in the picker likely carries this item (an estimate).",
+        "operationId": "grocery_item_stores_api_devices__device_id__groceries_items__item_id__stores_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemStoreChecks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{device_id}/groceries/checked": {
       "delete": {
         "summary": "Clear Checked Groceries",
@@ -2681,6 +2770,34 @@
           "staple"
         ],
         "title": "Ingredient"
+      },
+      "ItemStoreChecks": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCheck"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "One per store offered in the picker, in the picker's order"
+          },
+          "approximate": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approximate",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "checks"
+        ],
+        "title": "ItemStoreChecks"
       },
       "Job": {
         "properties": {
@@ -3750,6 +3867,108 @@
           "created_at"
         ],
         "title": "StepTip"
+      },
+      "StoreCheck": {
+        "properties": {
+          "store": {
+            "type": "string",
+            "title": "Store"
+          },
+          "carries": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "unlikely",
+              "unsure"
+            ],
+            "title": "Carries"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "A few words on why, when it's unlikely"
+          }
+        },
+        "type": "object",
+        "required": [
+          "store",
+          "carries"
+        ],
+        "title": "StoreCheck",
+        "description": "Whether a store likely carries an item: Claude's estimate, not live stock (docs/decisions.md #27)."
+      },
+      "StoreHint": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "suggested_store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Store",
+            "description": "For an item with no store: a store already on the list that likely carries it"
+          },
+          "unlikely": {
+            "type": "boolean",
+            "title": "Unlikely",
+            "description": "For an item with a store: that store probably doesn't carry it",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it's unlikely, in a few words, when known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id"
+        ],
+        "title": "StoreHint"
+      },
+      "StoreHints": {
+        "properties": {
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/StoreHint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "description": "Only items that have something to show"
+          },
+          "approximate": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approximate",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "hints"
+        ],
+        "title": "StoreHints"
       },
       "Term": {
         "properties": {

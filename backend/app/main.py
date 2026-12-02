@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 from contextlib import asynccontextmanager  # noqa: E402
 
-from app import comments, cookalong, favorites, groceries, history, ratings, scaling, search, step_tips, step_upgrade, week  # noqa: E402
+from app import comments, cookalong, favorites, groceries, history, ratings, scaling, search, step_tips, step_upgrade, store_check, week  # noqa: E402
 from app.adapters.claude import ClaudeError  # noqa: E402
 from app.jobs import store  # noqa: E402
 from app.models import (  # noqa: E402
@@ -33,6 +33,7 @@ from app.models import (  # noqa: E402
     GroceryUpdate,
     Job,
     JoinCookAlong,
+    ItemStoreChecks,
     MealPlan,
     MyRating,
     NewCook,
@@ -51,6 +52,7 @@ from app.models import (  # noqa: E402
     SharedRecipe,
     Step,
     StepTip,
+    StoreHints,
     WeekPlan,
     WeekRequest,
 )
@@ -366,6 +368,20 @@ def delete_grocery_item(device_id: str, item_id: str) -> GroceryList:
 def forget_grocery_store(device_id: str, store: str = Query(min_length=1, max_length=40)) -> GroceryList:
     """Take this store off every item and stop offering it (docs/decisions.md #26)."""
     return _favorites_call(groceries.forget_store, device_id, store)
+
+
+@router.get("/devices/{device_id}/groceries/store-hints")
+def grocery_store_hints(device_id: str) -> StoreHints:
+    """Estimates, not live stock (docs/decisions.md #27): items picked for a store that
+    probably doesn't carry them, and for items with no store, a store already on the
+    list that likely does. Can take a few seconds the first time an item is seen."""
+    return _favorites_call(store_check.hints, device_id)
+
+
+@router.get("/devices/{device_id}/groceries/items/{item_id}/stores")
+def grocery_item_stores(device_id: str, item_id: str) -> ItemStoreChecks:
+    """Whether each store in the picker likely carries this item (an estimate)."""
+    return _favorites_call(store_check.item_stores, device_id, item_id)
 
 
 @router.delete("/devices/{device_id}/groceries/checked")
