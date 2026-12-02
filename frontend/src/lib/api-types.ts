@@ -602,7 +602,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Set Grocery Stores
+         * @description Buy several items at one store in one go (docs/decisions.md #26): same as picking
+         *     each, so items with the same names move too and the picks are remembered.
+         */
+        put: operations["set_grocery_stores_api_devices__device_id__groceries_stores_put"];
         post?: never;
         /**
          * Forget Grocery Store
@@ -1038,6 +1043,16 @@ export interface components {
              * @constant
              */
             approximate: true;
+        };
+        /** GroceryStorePicks */
+        GroceryStorePicks: {
+            /** Item Ids */
+            item_ids: string[];
+            /**
+             * Store
+             * @description Buy these items (and others with their names) here, remembered; null takes them off any store
+             */
+            store: string | null;
         };
         /** GroceryUpdate */
         GroceryUpdate: {
@@ -2767,6 +2782,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GroceryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_grocery_stores_api_devices__device_id__groceries_stores_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroceryStorePicks"];
             };
         };
         responses: {

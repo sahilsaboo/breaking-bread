@@ -27,6 +27,7 @@ from app.costs import to_cents
 from app.models import (
     GroceryEntry,
     GroceryList,
+    GroceryStorePicks,
     GroceryUpdate,
     MealPlan,
     RecipeGroceriesRequest,
@@ -61,6 +62,11 @@ def _call(method: str, table: str = TABLE, **kwargs):
 def name_key(name: str) -> str:
     """How store picks match items: "Chicken  Breast" and "chicken breast" are one item."""
     return " ".join(name.lower().split())
+
+
+def quoted_in(values: list[str]) -> str:
+    """A PostgREST in.(...) list, quoted so names with commas or spaces work."""
+    return "(" + ",".join('"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' for v in values) + ")"
 
 
 def _prefs(device_id: str) -> dict[str, str]:
@@ -233,7 +239,21 @@ def update_item(device_id: str, item_id: str, body: GroceryUpdate) -> GroceryLis
               json={"checked": body.checked}, prefer="return=minimal")
     if body.clear_store or body.store is not None:
         store = None if body.clear_store else _store_name(device_id, rows, body.store or "")
-        _set_store(device_id, rows, name_key(item["name"]), store)
+        _set_store(device_id, rows, {name_key(item["name"])}, store)
+    return _list(device_id)
+
+
+def set_stores(device_id: str, body: GroceryStorePicks) -> GroceryList:
+    """Buy several items at one store (or at none), in one go. Like picking each one:
+    other items with the same names move too, and the picks are remembered."""
+    device_id = favorites._require_device(device_id)
+    wanted = {_item_id(i) for i in body.item_ids}
+    rows = _rows(device_id)
+    chosen = [r for r in rows if r["id"] in wanted]
+    if not chosen:
+        raise favorites.NotFound("Those items aren't on your list.")
+    store = _store_name(device_id, rows, body.store) if body.store is not None else None
+    _set_store(device_id, rows, {name_key(r["name"]) for r in chosen}, store)
     return _list(device_id)
 
 
@@ -256,17 +276,19 @@ def _store_name(device_id: str, rows: list[dict], raw: str) -> str | None:
     return name
 
 
-def _set_store(device_id: str, rows: list[dict], key: str, store: str | None) -> None:
-    ids = [r["id"] for r in rows if name_key(r["name"]) == key]
+def _set_store(device_id: str, rows: list[dict], keys: set[str], store: str | None) -> None:
+    """Every item whose name is in `keys` goes to `store` (None: no store), remembered per name."""
+    ids = [r["id"] for r in rows if name_key(r["name"]) in keys]
     if ids:
         _call("PATCH", params={"id": f"in.({','.join(ids)})", "device_id": f"eq.{device_id}"},
               json={"store": store}, prefer="return=minimal")
     if store:
-        _call("POST", PREFS, json={
-            "device_id": device_id, "item_name": key, "store": store, "updated_at": datetime.now(UTC).isoformat(),
-        }, prefer="resolution=merge-duplicates,return=minimal")
+        now = datetime.now(UTC).isoformat()
+        _call("POST", PREFS, json=[
+            {"device_id": device_id, "item_name": key, "store": store, "updated_at": now} for key in sorted(keys)
+        ], prefer="resolution=merge-duplicates,return=minimal")
     else:
-        _call("DELETE", PREFS, params={"device_id": f"eq.{device_id}", "item_name": f"eq.{key}"},
+        _call("DELETE", PREFS, params={"device_id": f"eq.{device_id}", "item_name": f"in.{quoted_in(sorted(keys))}"},
               prefer="return=minimal")
 
 
