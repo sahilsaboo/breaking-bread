@@ -206,7 +206,10 @@ def test_pick_a_store_for_several(fakes, db):  # noqa: F811
     assert client.put(f"/api/devices/{me}/groceries/stores", json={"item_ids": [], "store": "Target"}).status_code == 422
 
 
-def test_share_a_list_by_link(fakes, db):  # noqa: F811
+def test_share_a_list_by_link(fakes, db, monkeypatch):  # noqa: F811
+    from app import store_check
+
+    monkeypatch.setattr(store_check, "pipeline_mode", lambda: "stub")  # no store guesses here
     client = TestClient(app)
     me = setup(client)
     week(client, me, [KEY])
