@@ -13,6 +13,20 @@ from typing import Any
 import httpx2
 
 TIMEOUT = httpx2.Timeout(10.0)
+# One client for every call, so requests reuse an open connection instead of a
+# new DNS lookup and TLS handshake each time (several calls per page load).
+# Connections idle up to a minute stay open for the next page.
+_client: httpx2.Client | None = None
+
+
+def _http() -> httpx2.Client:
+    global _client
+    if _client is None:
+        _client = httpx2.Client(
+            timeout=TIMEOUT,
+            limits=httpx2.Limits(max_connections=20, max_keepalive_connections=10, keepalive_expiry=60.0),
+        )
+    return _client
 
 
 class SupabaseError(Exception):
@@ -49,7 +63,7 @@ def request(
     """One PostgREST call. Returns the parsed JSON body, or None when empty."""
     url = f"{os.environ['SUPABASE_URL'].rstrip('/')}/rest/v1/{table}"
     try:
-        r = httpx2.request(method, url, params=params, json=json, headers=_headers(prefer), timeout=TIMEOUT)
+        r = _http().request(method, url, params=params, json=json, headers=_headers(prefer))
     except httpx2.HTTPError as e:
         raise SupabaseError(f"{method} {table}: {e}") from e
     if r.status_code >= 400:

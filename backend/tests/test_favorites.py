@@ -169,6 +169,7 @@ def db(monkeypatch, tmp_path):
     monkeypatch.setenv("CACHE_DB", str(tmp_path / "local.sqlite3"))
     monkeypatch.setattr(cache, "DEMO_DIR", tmp_path / "no-demo")
     monkeypatch.setattr(supabase, "request", fake.request)
+    favorites.forget_known_devices()  # each test has its own database
     return fake
 
 
