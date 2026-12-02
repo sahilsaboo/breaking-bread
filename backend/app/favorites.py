@@ -13,6 +13,7 @@ list on the landing page. All data lives in Supabase; see supabase/migrations/.
 import logging
 import re
 import secrets
+import time
 import uuid
 from datetime import UTC, datetime
 
@@ -113,20 +114,42 @@ def _device_id(device_id: str) -> str:
         raise NotFound("Unknown device.") from e
 
 
+# Every device-scoped request used to look the device up and update its
+# last_seen_at: two database round trips before any real work. Both are now
+# remembered in this process for a while (lost on restart, which is fine).
+# last_seen_at only matters for the 30-day cleanup, so hourly is plenty; a
+# device the cleanup removes was unseen for 30 days, so it isn't in here.
+KNOWN_FOR = 600  # seconds a device stays checked
+TOUCH_EVERY = 3600  # seconds between last_seen_at updates
+_known: dict[str, float] = {}
+_touched: dict[str, float] = {}
+
+
+def forget_known_devices() -> None:
+    """Drop the remembered checks (tests use a fresh database each time)."""
+    _known.clear()
+    _touched.clear()
+
+
 def _touch(device_id: str) -> None:
-    # last_seen_at only matters for the 30-day cleanup of devices with no
-    # favorites, so it's updated when favorites are listed or restored, not
-    # on every save.
+    now = time.monotonic()
+    if now - _touched.get(device_id, -TOUCH_EVERY) < TOUCH_EVERY:
+        return
     _call(
         "PATCH", "devices", params={"id": f"eq.{device_id}"},
         json={"last_seen_at": datetime.now(UTC).isoformat()}, prefer="return=minimal",
     )
+    _touched[device_id] = now
 
 
 def _require_device(device_id: str) -> str:
     device_id = _device_id(device_id)
-    if not _call("GET", "devices", params={"id": f"eq.{device_id}", "select": "id"}):
-        raise NotFound("Unknown device.")
+    now = time.monotonic()
+    if now - _known.get(device_id, -KNOWN_FOR) >= KNOWN_FOR:
+        if not _call("GET", "devices", params={"id": f"eq.{device_id}", "select": "id"}):
+            _known.pop(device_id, None)
+            raise NotFound("Unknown device.")
+        _known[device_id] = now
     _touch(device_id)
     return device_id
 

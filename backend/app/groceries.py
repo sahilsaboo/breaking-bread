@@ -20,6 +20,7 @@ so a real price source can fill in stores later.
 """
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 import secrets
 import uuid
 from datetime import UTC, datetime
@@ -43,6 +44,8 @@ from app.week import WeekError, build_week
 TABLE = "grocery_items"
 PREFS = "grocery_store_prefs"
 SHARES = "grocery_shares"
+# For database calls a request can make at the same time.
+_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="groceries")
 # A shared list's id in the API paths, in place of the owner's device id (decision #28).
 SHARE_PREFIX = "gl_"
 _SHARE_GONE = "This shared grocery list was turned off, or the link is wrong. Ask for a new link."
@@ -137,7 +140,10 @@ def _entry(row: dict) -> GroceryEntry:
 
 
 def _list(device_id: str) -> GroceryList:
-    rows = _rows(device_id)
+    # The items and the remembered store picks don't depend on each other: ask for both at once.
+    rows_call = _pool.submit(_rows, device_id)
+    prefs_call = _pool.submit(_prefs, device_id)
+    rows, prefs = rows_call.result(), prefs_call.result()
     # Week first, then each recipe in the order it was added, then extras.
     first_seen: dict[str, int] = {}
     for n, r in enumerate(rows):
@@ -150,7 +156,7 @@ def _list(device_id: str) -> GroceryList:
 
     items = [_entry(r) for r in sorted(rows, key=rank)]
     priced = [i for i in items if i.line_total is not None]
-    own = _own_stores(rows, _prefs(device_id))
+    own = _own_stores(rows, prefs)
     return GroceryList(
         items=items,
         total=to_cents(sum(i.line_total for i in priced)),
