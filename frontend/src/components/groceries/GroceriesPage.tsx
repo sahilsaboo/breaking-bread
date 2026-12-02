@@ -251,11 +251,14 @@ export function GroceriesPage({ shareToken }: { shareToken?: string } = {}) {
           <MonoIllustration name="shopping-cart" size={48} />
           {sharedId ? "Shared grocery list" : "Groceries"}
         </h1>
-        <p className="mt-2 text-muted">
-          {sharedId
-            ? "Someone shared their shopping list with you. Check things off, add items, or pick stores; they see your changes too."
-            : "Your shopping list. Check things off in the store. It's kept with your sync code, so it opens on your phone too."}
-        </p>
+        {/* A stopped link has nothing to check off; the card below explains. */}
+        {!gone && (
+          <p className="mt-2 text-muted">
+            {sharedId
+              ? "Someone shared their shopping list with you. Check things off, add items, or pick stores; they see your changes too."
+              : "Your shopping list. Check things off in the store. It's kept with your sync code, so it opens on your phone too."}
+          </p>
+        )}
       </header>
 
       {error && <Notice tone="danger">{error}</Notice>}
