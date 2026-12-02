@@ -53,6 +53,10 @@ export function GroceriesPage() {
   const pending = useRef(0);
   const skipped = useRef(false);
   const [hints, setHints] = useState<Record<string, ShownHint>>({});
+  // Bumped when every change has reached the server, so hints are asked for only
+  // then: asking right after a tap would get an answer from before it was saved.
+  const [settled, setSettled] = useState(0);
+  const hintsFor = useRef("");
   // "Pick stores" mode: tap items to select them, then one store for all of them.
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -109,6 +113,7 @@ export function GroceriesPage() {
     } finally {
       if (label) setBusy(null);
       pending.current -= 1;
+      if (pending.current === 0) setSettled((n) => n + 1);
       if (pending.current === 0 && skipped.current) {
         skipped.current = false;
         reload();
@@ -194,6 +199,9 @@ export function GroceriesPage() {
     if (!deviceId || !hintKey) return;
     // Wait for quick picks to settle; the first look at an item can take a few seconds.
     const timer = setTimeout(() => {
+      // A change is still saving (its end asks again), or these picks were already asked about.
+      if (pending.current > 0 || hintsFor.current === hintKey) return;
+      hintsFor.current = hintKey;
       // "<item id>@<store>"; ids never contain "@", store names might.
       const stores = Object.fromEntries(
         hintKey.split("|").map((p) => [p.slice(0, p.indexOf("@")), p.slice(p.indexOf("@") + 1)]),
@@ -203,10 +211,12 @@ export function GroceriesPage() {
         .then((r) =>
           setHints(Object.fromEntries(r.hints.map((h) => [h.item_id, { hint: h, store: stores[h.item_id] || null }]))),
         )
-        .catch(() => undefined); // Hints are extra; the list works without them.
+        .catch(() => {
+          hintsFor.current = ""; // Hints are extra; the list works without them. Try again next change.
+        });
     }, 700);
     return () => clearTimeout(timer);
-  }, [deviceId, hintKey]);
+  }, [deviceId, hintKey, settled]);
   const localWeek = week && week.length > 0 ? weekRequest() : null;
   const hasWeekItems = list?.items.some((i) => i.source === "week") ?? false;
   const anyChecked = list?.items.some((i) => i.checked) ?? false;
