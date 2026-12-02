@@ -614,6 +614,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{device_id}/groceries/store-hints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grocery Store Hints
+         * @description Estimates, not live stock (docs/decisions.md #27): items picked for a store that
+         *     probably doesn't carry them, and for items with no store, a store already on the
+         *     list that likely does. Can take a few seconds the first time an item is seen.
+         */
+        get: operations["grocery_store_hints_api_devices__device_id__groceries_store_hints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/groceries/items/{item_id}/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grocery Item Stores
+         * @description Whether each store in the picker likely carries this item (an estimate).
+         */
+        get: operations["grocery_item_stores_api_devices__device_id__groceries_items__item_id__stores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}/groceries/checked": {
         parameters: {
             query?: never;
@@ -1053,6 +1095,22 @@ export interface components {
              */
             readonly staple: boolean;
         };
+        /** ItemStoreChecks */
+        ItemStoreChecks: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Checks
+             * @description One per store offered in the picker, in the picker's order
+             */
+            checks: components["schemas"]["StoreCheck"][];
+            /**
+             * Approximate
+             * @default true
+             * @constant
+             */
+            approximate: true;
+        };
         /** Job */
         Job: {
             /** Job Id */
@@ -1453,6 +1511,59 @@ export interface components {
              * @default false
              */
             mine: boolean;
+        };
+        /**
+         * StoreCheck
+         * @description Whether a store likely carries an item: Claude's estimate, not live stock (docs/decisions.md #27).
+         */
+        StoreCheck: {
+            /** Store */
+            store: string;
+            /**
+             * Carries
+             * @enum {string}
+             */
+            carries: "likely" | "unlikely" | "unsure";
+            /**
+             * Note
+             * @description A few words on why, when it's unlikely
+             */
+            note?: string | null;
+        };
+        /** StoreHint */
+        StoreHint: {
+            /** Item Id */
+            item_id: string;
+            /**
+             * Suggested Store
+             * @description For an item with no store: a store already on the list that likely carries it
+             */
+            suggested_store?: string | null;
+            /**
+             * Unlikely
+             * @description For an item with a store: that store probably doesn't carry it
+             * @default false
+             */
+            unlikely: boolean;
+            /**
+             * Note
+             * @description Why it's unlikely, in a few words, when known
+             */
+            note?: string | null;
+        };
+        /** StoreHints */
+        StoreHints: {
+            /**
+             * Hints
+             * @description Only items that have something to show
+             */
+            hints: components["schemas"]["StoreHint"][];
+            /**
+             * Approximate
+             * @default true
+             * @constant
+             */
+            approximate: true;
         };
         /** Term */
         Term: {
@@ -2699,6 +2810,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroceryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grocery_store_hints_api_devices__device_id__groceries_store_hints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreHints"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grocery_item_stores_api_devices__device_id__groceries_items__item_id__stores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemStoreChecks"];
                 };
             };
             /** @description Validation Error */

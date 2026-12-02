@@ -466,6 +466,37 @@ class GroceryList(BaseModel):
     approximate: Literal[True] = True
 
 
+StoreCarries = Literal["likely", "unlikely", "unsure"]
+
+
+class StoreCheck(BaseModel):
+    """Whether a store likely carries an item: Claude's estimate, not live stock (docs/decisions.md #27)."""
+
+    store: str
+    carries: StoreCarries
+    note: str | None = Field(default=None, description="A few words on why, when it's unlikely")
+
+
+class ItemStoreChecks(BaseModel):
+    item_id: str
+    checks: list[StoreCheck] = Field(description="One per store offered in the picker, in the picker's order")
+    approximate: Literal[True] = True
+
+
+class StoreHint(BaseModel):
+    item_id: str
+    suggested_store: str | None = Field(
+        default=None, description="For an item with no store: a store already on the list that likely carries it"
+    )
+    unlikely: bool = Field(default=False, description="For an item with a store: that store probably doesn't carry it")
+    note: str | None = Field(default=None, description="Why it's unlikely, in a few words, when known")
+
+
+class StoreHints(BaseModel):
+    hints: list[StoreHint] = Field(description="Only items that have something to show")
+    approximate: Literal[True] = True
+
+
 class RecipeGroceriesRequest(BaseModel):
     recipe_id: str
     owned_ingredient_ids: list[str] = []
