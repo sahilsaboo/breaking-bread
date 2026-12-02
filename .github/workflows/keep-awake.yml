@@ -1,4 +1,5 @@
-# Keeps the Render backend awake (docs/decisions.md #29). Render's free tier
+# Backup for keeping the Render backend awake (docs/decisions.md #29); the main
+# ping is Supabase's scheduler (supabase/migrations/0013_keep_backend_awake.sql). Render's free tier
 # stops the service after 15 minutes without requests, and the next visitor
 # waits about 50 seconds while it starts again. A health check every 10 minutes
 # keeps it running. One service running all month uses about 744 of the free
