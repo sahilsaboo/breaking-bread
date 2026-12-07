@@ -1,0 +1,60 @@
+# Reminds us to check the project deck (docs/Breaking-Bread-deck.pptx) when a
+# pull request changes what users see, the recipe pipeline, or the decision log
+# without touching the deck. It only leaves one comment per PR and never fails,
+# because plenty of changes don't need a new slide.
+name: deck-reminder
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  remind:
+    # PRs from forks get a read-only token and can't comment.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Comment if product files changed but the deck didn't
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+
+          if grep -qx 'docs/Breaking-Bread-deck.pptx' <<<"$files"; then
+            echo "The deck is part of this PR."; exit 0
+          fi
+          product=$(grep -E '^(frontend/src/app/|frontend/src/components/|backend/app/pipeline/|docs/decisions\.md$)' <<<"$files" || true)
+          if [ -z "$product" ]; then
+            echo "No product-facing files changed."; exit 0
+          fi
+
+          marker='<!-- deck-reminder -->'
+          existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"$marker\")) | .id")
+          if [ -n "$existing" ]; then
+            echo "Reminder already posted."; exit 0
+          fi
+
+          count=$(wc -l <<<"$product" | tr -d ' ')
+          list=$(head -n 10 <<<"$product" | sed 's/^/- `/; s/$/`/')
+          more=""
+          if [ "$count" -gt 10 ]; then more="- and $((count - 10)) more"; fi
+
+          body=$(cat <<EOF
+          $marker
+          **Deck check:** this PR changes product-facing files but not \`docs/Breaking-Bread-deck.pptx\`:
+
+          $list
+          $more
+
+          If it adds or changes a feature, the core flow, the pipeline, or a logged decision, update the slide it affects (feature lists, screenshots, pipeline diagram, "By the numbers"). If nothing on the deck is now wrong, ignore this.
+          EOF
+          )
+          gh pr comment "$PR" --repo "$REPO" --body "$body"

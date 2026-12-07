@@ -43,6 +43,7 @@ When a decision is made, record it in `docs/decisions.md`.
 - Frontend talks to the backend over HTTP/JSON only. No business logic in the frontend.
 - Secrets (API keys) live in `.env` files and are never committed.
 - Keep the backend pipeline as separate, testable steps (extract, structure, price, macros, guidance) so each can be swapped or debugged alone.
+- Project deck: `docs/Breaking-Bread-deck.pptx` documents what we built and why. When a change adds or changes a user-visible feature, the core flow, the pipeline, or a decision in `docs/decisions.md`, check whether any slide is now wrong (feature lists, screenshots, pipeline diagram, "By the numbers") and fix it in the same PR, or say in the PR why it doesn't need one. The deck is hand-edited in PowerPoint: change the .pptx in place and never regenerate it from scratch. The `deck-reminder` GitHub Action comments on PRs that change those files without touching the deck.
 
 ## Commands
 - Backend setup (Python 3.12): `cd backend && python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
