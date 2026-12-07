@@ -78,12 +78,14 @@ function TermButton({ label, definition }: { label: string; definition: string }
       >
         {label}
       </button>
+      {/* Paper has no tooltips: print the meaning in brackets instead. */}
+      <span className="hidden print:inline"> ({definition})</span>
       {open && (
         <span
           ref={keepOnScreen}
           id={id}
           role="tooltip"
-          className="absolute bottom-full left-1/2 z-30 mb-2 block w-max max-w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-foreground px-3 py-2 text-left text-sm leading-snug font-normal text-card shadow-lg"
+          className="absolute bottom-full left-1/2 z-30 print:hidden mb-2 block w-max max-w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-foreground px-3 py-2 text-left text-sm leading-snug font-normal text-card shadow-lg"
         >
           <span className="font-bold">{label}: </span>
           {definition}

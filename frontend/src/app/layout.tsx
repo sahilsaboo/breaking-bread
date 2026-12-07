@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${nunito.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <header className="bg-accent shadow-[0_4px_16px_-6px_rgb(14_50_51/0.5)]">
+        <header className="bg-accent shadow-[0_4px_16px_-6px_rgb(14_50_51/0.5)] print:hidden">
           {/* Logo and (on the home page) the tagline on the left; the links on the right
               on wide screens, or a menu button on phones and tablets. */}
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
