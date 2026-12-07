@@ -116,10 +116,15 @@ export function WholeRecipe({
             ▾
           </span>
         </summary>
-        <ul className="px-5 pb-4 sm:columns-2 sm:gap-8">
+        {/* Two columns when the list has the width: one beside the video on smaller desktops. */}
+        <ul className="px-5 pb-4 sm:columns-2 sm:gap-8 lg:columns-1 xl:columns-2">
           {plan.ingredients.map((ing) => (
-            <li key={ing.id} className="flex break-inside-avoid gap-3 border-b border-dashed border-border py-2 last:border-0">
-              <span className="min-w-20 font-bold text-accent-ink tabular-nums">{amountLabel(ing) || "to taste"}</span>
+            // A fixed amount column keeps the names lined up; "about 1¼ tablespoons" wraps inside it.
+            <li
+              key={ing.id}
+              className="grid break-inside-avoid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 border-b border-dashed border-border py-2 last:border-0"
+            >
+              <span className="font-bold text-accent-ink tabular-nums">{amountLabel(ing) || "to taste"}</span>
               <span className="capitalize">{ing.name}</span>
             </li>
           ))}
