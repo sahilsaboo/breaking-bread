@@ -15,8 +15,12 @@ export function CookPreview({ steps, hasVideo }: { steps: Step[]; hasVideo: bool
           Ready to cook?
         </h2>
         <p className="mt-1 text-sm text-muted">
-          {steps.length} short steps, one at a time{hasVideo && ", with the video playing alongside"}
-          {timedMinutes > 0 && ` and built-in timers (about ${timedMinutes} min of cooking)`}. Tap{" "}
+          {steps.length} short steps, one at a time
+          {/* "with the video playing alongside and built-in timers", or whichever applies. */}
+          {(hasVideo || timedMinutes > 0) && ", with "}
+          {hasVideo && "the video playing alongside"}
+          {hasVideo && timedMinutes > 0 && " and "}
+          {timedMinutes > 0 && `built-in timers (about ${timedMinutes} min of cooking)`}. Tap{" "}
           <span className="font-semibold text-foreground">Start cooking</span> below when you&apos;re ready.
         </p>
       </div>

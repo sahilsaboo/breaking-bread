@@ -74,7 +74,7 @@ export function DietLegend() {
         ))}
         <div className="contents">
           <dt className="font-bold">Times</dt>
-          <dd className="text-muted">start to finish for a first-timer, for the video&apos;s servings</dd>
+          <dd className="text-muted">start to finish for a first-timer, at the recipe&apos;s original servings</dd>
         </div>
       </dl>
       <p className="mt-2 text-muted">
