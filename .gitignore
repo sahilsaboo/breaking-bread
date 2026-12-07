@@ -9,3 +9,6 @@ __pycache__/
 
 # Extraction cache and token-usage log (backend/.cache/)
 .cache/
+
+# PowerPoint and Word lock files
+~$*
