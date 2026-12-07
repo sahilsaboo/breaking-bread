@@ -18,10 +18,13 @@ export function VideoPanel({
   sourceUrl,
   start,
   end,
+  roomBelow = false,
 }: {
   sourceUrl: string | null | undefined;
   start: number | null | undefined;
   end: number | null | undefined;
+  /** Leave room under the video on wide screens for running timers and a button (whole-recipe view). */
+  roomBelow?: boolean;
 }) {
   const id = tiktokVideoId(sourceUrl);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -94,7 +97,11 @@ export function VideoPanel({
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="aspect-[9/16] h-[34vh] overflow-hidden rounded-3xl bg-foreground/90 shadow-lg ring-4 ring-card lg:h-[min(640px,calc(100vh-9rem))]">
+      <div
+        className={`aspect-[9/16] h-[34vh] overflow-hidden rounded-3xl bg-foreground/90 shadow-lg ring-4 ring-card ${
+          roomBelow ? "lg:h-[min(640px,calc(100vh-12rem))]" : "lg:h-[min(640px,calc(100vh-9rem))]"
+        }`}
+      >
         <iframe
           ref={frame}
           src={tiktokPlayerUrl(id)}

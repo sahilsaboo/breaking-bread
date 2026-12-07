@@ -298,6 +298,7 @@ export function CookMode({
             sourceUrl={plan.source_url}
             start={done ? null : step.video_start_seconds}
             end={done ? null : step.video_end_seconds}
+            roomBelow={view === "all"}
           />
           {view === "all" && timerChips && (
             // w-0 min-w-full: wrap within the video's width instead of widening the column.
