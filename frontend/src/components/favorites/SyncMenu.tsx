@@ -76,7 +76,8 @@ export function SyncMenu({ inMenu = false }: { inMenu?: boolean }) {
           className={
             inMenu
               ? "mt-1 flex flex-col gap-4 rounded-xl bg-background p-3 text-sm text-foreground"
-              : "card absolute top-full right-0 z-40 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-4 text-sm text-foreground shadow-lg"
+              : // whitespace-normal: the header nav is nowrap so its links stay on one line (#118).
+                "card absolute top-full right-0 z-40 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-4 text-sm whitespace-normal text-foreground shadow-lg"
           }
         >
           {device ? (
