@@ -41,7 +41,7 @@ export function WholeRecipe({
   const current = useRef<HTMLLIElement>(null);
   const [openTips, setOpenTips] = useState<Set<number>>(new Set());
   // Cooking history (docs/decisions.md #23): people who cook from this view never reach
-  // "You cooked it!", so "I made it!" or a star rating adds the dish instead.
+  // "You cooked it!", so "I made it!" adds the dish instead, and then shows the star rating.
   const [made, setMade] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
   // Coming from one-step mode partway through: start at the step you were on.
@@ -204,7 +204,7 @@ export function WholeRecipe({
             <h2 id="made-it-heading" className="text-xl font-extrabold tracking-tight">
               Made it?
             </h2>
-            <p className="mt-1 text-sm text-muted">Add it to your cooking history, rate it, and tell other cooks what you learned.</p>
+            <p className="mt-1 text-sm text-muted">Tap I made it! to add it to your cooking history and rate it.</p>
           </div>
           <div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
             {made === "saved" ? (
@@ -226,7 +226,9 @@ export function WholeRecipe({
               </>
             )}
           </div>
-          <StarRating recipeKey={plan.recipe_key} onRated={markMade} />
+          {/* Rating waits for "I made it!" so only people who cooked it rate it. Shown even if
+              saving to history failed; rating then retries the save. */}
+          {(made === "saved" || made === "failed") && <StarRating recipeKey={plan.recipe_key} onRated={markMade} />}
           <div className="rounded-2xl bg-sorbet-soft px-4 py-4 text-center">
             <p className="font-bold">Want to make it again?</p>
             <FavoriteButton recipeKey={plan.recipe_key} centered />
