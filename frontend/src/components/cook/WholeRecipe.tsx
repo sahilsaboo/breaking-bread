@@ -46,7 +46,18 @@ export function WholeRecipe({
 
   // Coming from one-step mode partway through: start at the step you were on.
   useEffect(() => {
-    if (index > 0) current.current?.scrollIntoView({ block: "center" });
+    const step = current.current;
+    if (index <= 0 || !step) return;
+    // On phones the video is pinned above the steps, so centering would leave the step's
+    // first lines under it: put the step just below the video instead.
+    const video = document.querySelector("[data-cook-video]")?.getBoundingClientRect();
+    const box = step.getBoundingClientRect();
+    const aboveSteps = video && video.left < box.right && video.right > box.left; // not beside them
+    if (video && aboveSteps) {
+      window.scrollTo({ top: window.scrollY + box.top - video.height - 12 });
+    } else {
+      step.scrollIntoView({ block: "center" });
+    }
     // Only when the view opens, not every time a step is tapped.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -204,7 +215,9 @@ export function WholeRecipe({
             <h2 id="made-it-heading" className="text-xl font-extrabold tracking-tight">
               Made it?
             </h2>
-            <p className="mt-1 text-sm text-muted">Tap I made it! to add it to your cooking history and rate it.</p>
+            {made !== "saved" && (
+              <p className="mt-1 text-sm text-muted">Tap I made it! to add it to your cooking history and rate it.</p>
+            )}
           </div>
           <div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
             {made === "saved" ? (

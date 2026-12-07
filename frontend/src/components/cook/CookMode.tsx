@@ -285,7 +285,7 @@ export function CookMode({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         {/* Video: pinned to the top on phones, on the right on wide screens. */}
-        <aside className="sticky top-0 z-10 -mx-4 bg-background px-4 py-3 shadow-[0_8px_12px_-10px_rgb(23_75_76/0.25)] lg:top-6 lg:order-last lg:mx-0 lg:bg-transparent lg:p-0 lg:shadow-none print:hidden">
+        <aside data-cook-video className="sticky top-0 z-10 -mx-4 bg-background px-4 py-3 shadow-[0_8px_12px_-10px_rgb(23_75_76/0.25)] lg:top-6 lg:order-last lg:mx-0 lg:bg-transparent lg:p-0 lg:shadow-none print:hidden">
           <VideoPanel
             sourceUrl={plan.source_url}
             start={done ? null : step.video_start_seconds}
