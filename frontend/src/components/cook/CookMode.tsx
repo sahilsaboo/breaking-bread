@@ -23,35 +23,17 @@ import { TermText } from "../results/TermText";
 import { TimerControl } from "./TimerControl";
 import { useStepTimers } from "./useStepTimers";
 import { VideoPanel } from "./VideoPanel";
+import { ingredientsIn } from "./stepIngredients";
+import { WholeRecipe } from "./WholeRecipe";
 
-const words = (name: string) => name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
-const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// A whole word or name in the text, singular or plural either way ("onions" matches "onion",
-// "tomato" matches "tomatoes"), but "salt" doesn't match "unsalted".
-function hasWord(text: string, w: string): boolean {
-  const stems = [...new Set([w, w.replace(/s$/, ""), w.replace(/es$/, "")])].map(escape).join("|");
-  return new RegExp(`\\b(${stems})(s|es)?\\b`).test(text);
-}
-
-/** Ingredients the step mentions: its whole name ("garlic powder"), or a word only that
-    ingredient has ("cavatappi"). A word several share, like "cheese" or "sauce", isn't
-    enough on its own, so "the cheese" doesn't light up every cheese. */
-function ingredientsIn(step: Step, ingredients: Ingredient[]): Ingredient[] {
-  const text = step.instruction.toLowerCase();
-  const uses = new Map<string, number>();
-  for (const i of ingredients) for (const w of new Set(words(i.name))) uses.set(w, (uses.get(w) ?? 0) + 1);
-  return ingredients.filter(
-    (i) =>
-      hasWord(text, i.name.toLowerCase().trim()) ||
-      words(i.name).some((w) => uses.get(w) === 1 && hasWord(text, w)),
-  );
-}
+export type CookView = "step" | "all";
 
 export function CookMode({
   recipeId,
   zip,
   owned,
   initialStep,
+  initialView,
   servings,
   room,
 }: {
@@ -59,6 +41,7 @@ export function CookMode({
   zip: string;
   owned: string[];
   initialStep: number;
+  initialView: CookView;
   servings: number | null;
   room: string | null;
 }) {
@@ -67,6 +50,8 @@ export function CookMode({
   const [error, setError] = useState<string | null>(null);
   // 0-based; steps.length means "all done".
   const [index, setIndex] = useState(Math.max(0, initialStep - 1));
+  // One step at a time, or the whole recipe on one screen (issue #69). Kept in the URL.
+  const [view, setView] = useState<CookView>(initialView);
   const timers = useStepTimers();
   const ownedKey = owned.join(",");
 
@@ -123,21 +108,37 @@ export function CookMode({
 
   const total = plan?.steps.length ?? 0;
 
+  // Keep the step and view in the URL so a refresh lands on the same screen.
+  const syncUrl = useCallback(
+    (stepIndex: number, nextView: CookView) => {
+      const params = new URLSearchParams({ zip, step: String(stepIndex + 1) });
+      if (ownedKey) params.set("owned", ownedKey);
+      if (servings) params.set("servings", String(servings));
+      if (roomCode) params.set("room", roomCode);
+      if (nextView === "all") params.set("view", "all");
+      router.replace(`/recipes/${recipeId}/cook?${params}`, { scroll: false });
+    },
+    [zip, ownedKey, servings, roomCode, recipeId, router],
+  );
+
   const goTo = useCallback(
     (next: number) => {
       if (!total) return;
       const clamped = Math.min(Math.max(next, 0), total);
       setIndex(clamped);
-      // Keep the step in the URL so a refresh lands on the same step.
-      const params = new URLSearchParams({ zip, step: String(clamped + 1) });
-      if (ownedKey) params.set("owned", ownedKey);
-      if (servings) params.set("servings", String(servings));
-      if (roomCode) params.set("room", roomCode);
-      router.replace(`/recipes/${recipeId}/cook?${params}`, { scroll: false });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      syncUrl(clamped, view);
+      // In the whole-recipe view you stay where you tapped; one-step mode starts each step at the top.
+      if (view === "step") window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [total, zip, ownedKey, servings, roomCode, recipeId, router],
+    [total, view, syncUrl],
   );
+
+  function switchView(next: CookView, stepIndex = index) {
+    setView(next);
+    setIndex(stepIndex);
+    syncUrl(stepIndex, next);
+    if (next === "step") window.scrollTo({ top: 0 });
+  }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -188,6 +189,11 @@ export function CookMode({
 
   const done = index >= total;
   const step = plan.steps[Math.min(index, total - 1)];
+  const continueLabel = done
+    ? "See the steps one at a time"
+    : index === 0
+      ? "Start cooking step by step →"
+      : `Continue step by step from step ${index + 1} →`;
   const otherTimers = Object.entries(timers.timers).filter(
     ([order, t]) => Number(order) !== step.order && (t.endAt != null || t.remaining === 0),
   );
@@ -195,7 +201,7 @@ export function CookMode({
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-32 sm:px-6 lg:px-8 lg:pb-12">
       {/* Top bar: back link, title, and one dot per step */}
-      <div className="mb-5 flex flex-col gap-3">
+      <div className="mb-5 flex flex-col gap-3 print:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link href={backToPlan} className="text-sm font-semibold text-accent-ink hover:underline">
             ← Back to my plan
@@ -220,6 +226,26 @@ export function CookMode({
             </li>
           ))}
         </ol>
+        <div role="group" aria-label="How to show the recipe" className="flex w-full rounded-full border-2 border-accent bg-card p-1 sm:max-w-sm">
+          {(
+            [
+              ["step", "One step"],
+              ["all", "Whole recipe"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => view !== v && switchView(v)}
+              className={`flex-1 rounded-full px-3 py-1.5 text-sm font-extrabold transition-colors ${
+                view === v ? "bg-accent text-accent-fg" : "text-accent-ink hover:bg-accent-soft"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {roomCode ? (
           <CookAlongStrip
             code={roomCode}
@@ -258,67 +284,93 @@ export function CookMode({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         {/* Video: pinned to the top on phones, on the right on wide screens. */}
-        <aside className="sticky top-0 z-10 -mx-4 bg-background px-4 py-3 shadow-[0_8px_12px_-10px_rgb(23_75_76/0.25)] lg:top-6 lg:order-last lg:mx-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <aside className="sticky top-0 z-10 -mx-4 bg-background px-4 py-3 shadow-[0_8px_12px_-10px_rgb(23_75_76/0.25)] lg:top-6 lg:order-last lg:mx-0 lg:bg-transparent lg:p-0 lg:shadow-none print:hidden">
           <VideoPanel
             sourceUrl={plan.source_url}
             start={done ? null : step.video_start_seconds}
             end={done ? null : step.video_end_seconds}
           />
+          {view === "all" && (
+            // Under the video on wide screens; w-0 min-w-full keeps the button from widening the column.
+            <div className="mt-4 hidden w-0 min-w-full lg:block">
+              <button type="button" className="btn-primary" onClick={() => switchView("step", done ? 0 : index)}>
+                {continueLabel}
+              </button>
+            </div>
+          )}
         </aside>
 
-        <section aria-live="polite">
-          {done ? (
-            <FinishedCard
-              onRestart={() => goTo(0)}
-              backToPlan={backToPlan}
-              recipeKey={plan.recipe_key ?? null}
-              title={plan.title}
-              servings={plan.servings.value}
-              leftovers={plan.leftovers}
-            />
-          ) : (
-            <StepCard
-              key={step.order}
-              step={step}
+        {view === "all" ? (
+          <section>
+            <WholeRecipe
+              plan={plan}
               index={index}
-              total={total}
-              ingredients={ingredientsIn(step, plan.ingredients)}
-              timer={step.timer_seconds != null ? timers.get(step.order, step.timer_seconds) : null}
-              onStartTimer={() => timers.start(step.order, step.timer_seconds ?? 0)}
-              onPauseTimer={() => timers.pause(step.order)}
-              onResetTimer={() => timers.reset(step.order)}
-              tips={
-                plan.recipe_key ? (
-                  <StepTips
-                    recipeKey={plan.recipe_key}
-                    stepsVersion={plan.steps_version ?? 1}
-                    step={step.order}
-                    tips={(stepTips ?? []).filter((t) => t.step === step.order)}
-                    onAdded={(t) => setStepTips((list) => [t, ...(list ?? [])])}
-                    onDeleted={(id) => setStepTips((list) => (list ?? []).filter((t) => t.id !== id))}
-                  />
-                ) : null
-              }
+              onPick={goTo}
+              stepTips={stepTips}
+              onTipAdded={(t) => setStepTips((list) => [t, ...(list ?? [])])}
+              onTipDeleted={(id) => setStepTips((list) => (list ?? []).filter((t) => t.id !== id))}
             />
-          )}
-
-          {/* Back / Next: a fixed bar at thumb height on phones, under the card on desktop. */}
-          {!done && (
-            <nav className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur lg:static lg:mt-5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-              <button
-                type="button"
-                className="btn-secondary px-6 py-3"
-                onClick={() => goTo(index - 1)}
-                disabled={index === 0}
-              >
-                ← Back
-              </button>
-              <button type="button" className="btn-primary flex-1" onClick={() => goTo(index + 1)}>
-                {index === total - 1 ? "I'm done!" : "Next step →"}
+            <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
+              <button type="button" className="btn-primary" onClick={() => switchView("step", done ? 0 : index)}>
+                {continueLabel}
               </button>
             </nav>
-          )}
-        </section>
+          </section>
+        ) : (
+          <section aria-live="polite">
+            {done ? (
+              <FinishedCard
+                onRestart={() => goTo(0)}
+                backToPlan={backToPlan}
+                recipeKey={plan.recipe_key ?? null}
+                title={plan.title}
+                servings={plan.servings.value}
+                leftovers={plan.leftovers}
+              />
+            ) : (
+              <StepCard
+                key={step.order}
+                step={step}
+                index={index}
+                total={total}
+                ingredients={ingredientsIn(step, plan.ingredients)}
+                timer={step.timer_seconds != null ? timers.get(step.order, step.timer_seconds) : null}
+                onStartTimer={() => timers.start(step.order, step.timer_seconds ?? 0)}
+                onPauseTimer={() => timers.pause(step.order)}
+                onResetTimer={() => timers.reset(step.order)}
+                tips={
+                  plan.recipe_key ? (
+                    <StepTips
+                      recipeKey={plan.recipe_key}
+                      stepsVersion={plan.steps_version ?? 1}
+                      step={step.order}
+                      tips={(stepTips ?? []).filter((t) => t.step === step.order)}
+                      onAdded={(t) => setStepTips((list) => [t, ...(list ?? [])])}
+                      onDeleted={(id) => setStepTips((list) => (list ?? []).filter((t) => t.id !== id))}
+                    />
+                  ) : null
+                }
+              />
+            )}
+
+            {/* Back / Next: a fixed bar at thumb height on phones, under the card on desktop. */}
+            {!done && (
+              <nav className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur lg:static lg:mt-5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                <button
+                  type="button"
+                  className="btn-secondary px-6 py-3"
+                  onClick={() => goTo(index - 1)}
+                  disabled={index === 0}
+                >
+                  ← Back
+                </button>
+                <button type="button" className="btn-primary flex-1" onClick={() => goTo(index + 1)}>
+                  {index === total - 1 ? "I'm done!" : "Next step →"}
+                </button>
+              </nav>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

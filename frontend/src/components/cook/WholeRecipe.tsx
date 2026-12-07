@@ -1,0 +1,205 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import type { MealPlan, StepTip } from "@/lib/api";
+import { amountLabel } from "@/lib/format";
+
+import { RecipeComments } from "../comments/RecipeComments";
+import { FavoriteButton } from "../favorites/FavoriteButton";
+import { ShareButton } from "../ShareButton";
+import { StarRating } from "../ratings/StarRating";
+import { TermText } from "../results/TermText";
+import { ingredientsIn } from "./stepIngredients";
+import { StepTips } from "./StepTips";
+
+/**
+ * The whole recipe on one screen (issue #69): every ingredient and every step,
+ * next to the same video as one-step mode. Tapping a step makes it the current
+ * step, so the video jumps to it and "Continue" picks up from there. Rating,
+ * saving, and recipe tips sit at the bottom for people who cook from this view.
+ */
+export function WholeRecipe({
+  plan,
+  index,
+  onPick,
+  stepTips,
+  onTipAdded,
+  onTipDeleted,
+}: {
+  plan: MealPlan;
+  /** 0-based current step; steps.length means finished. */
+  index: number;
+  onPick: (index: number) => void;
+  stepTips: StepTip[] | null;
+  onTipAdded: (tip: StepTip) => void;
+  onTipDeleted: (id: string) => void;
+}) {
+  const ingredients = useRef<HTMLDetailsElement>(null);
+  const current = useRef<HTMLLIElement>(null);
+  const [openTips, setOpenTips] = useState<Set<number>>(new Set());
+
+  // Coming from one-step mode partway through: start at the step you were on.
+  useEffect(() => {
+    if (index > 0) current.current?.scrollIntoView({ block: "center" });
+    // Only when the view opens, not every time a step is tapped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function print() {
+    if (ingredients.current) ingredients.current.open = true; // a folded list wouldn't print
+    window.print();
+  }
+
+  function toggleTips(order: number) {
+    setOpenTips((s) => {
+      const next = new Set(s);
+      if (next.has(order)) next.delete(order);
+      else next.add(order);
+      return next;
+    });
+  }
+
+  const servings = plan.servings.value;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="hidden print:block">
+        <h1 className="text-2xl font-extrabold">{plan.title}</h1>
+        <p className="text-muted">Makes {servings} servings</p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <p className="text-sm text-muted">Tap a step to make it your current step.</p>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn-secondary h-11" onClick={print}>
+            Print
+          </button>
+          {plan.recipe_key && <ShareButton recipeKey={plan.recipe_key} title={plan.title} />}
+        </div>
+      </div>
+
+      <details ref={ingredients} open className="card group p-0 print:border-0 print:shadow-none">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-lg font-extrabold">
+            Ingredients ({plan.ingredients.length})
+            <span className="ml-2 text-sm font-semibold text-muted">for {servings} servings</span>
+          </h2>
+          <span aria-hidden className="text-accent-ink transition-transform group-open:rotate-180 print:hidden">
+            ▾
+          </span>
+        </summary>
+        <ul className="px-5 pb-4 sm:columns-2 sm:gap-8">
+          {plan.ingredients.map((ing) => (
+            <li key={ing.id} className="flex break-inside-avoid gap-3 border-b border-dashed border-border py-2 last:border-0">
+              <span className="min-w-20 font-bold text-accent-ink tabular-nums">{amountLabel(ing) || "to taste"}</span>
+              <span className="capitalize">{ing.name}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <section aria-labelledby="steps-heading">
+        <h2 id="steps-heading" className="mb-1 text-lg font-extrabold">
+          Steps ({plan.steps.length})
+        </h2>
+        <ol className="flex flex-col">
+          {plan.steps.map((step, i) => {
+            const isCurrent = i === index;
+            const isDone = i < index;
+            const used = ingredientsIn(step, plan.ingredients);
+            const tips = (stepTips ?? []).filter((t) => t.step === step.order);
+            return (
+              <li
+                key={step.order}
+                ref={isCurrent ? current : undefined}
+                aria-current={isCurrent ? "step" : undefined}
+                // Tapping the text picks the step; the term and tip buttons inside keep their own taps.
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest("button, a, input, textarea, label")) onPick(i);
+                }}
+                className={`flex cursor-pointer gap-3 rounded-2xl border-b border-border px-3 py-4 transition-colors print:cursor-auto print:bg-transparent print:px-0 ${
+                  isCurrent ? "border-transparent bg-sorbet-soft" : "hover:bg-sky-soft"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onPick(i)}
+                  aria-label={`Make step ${step.order} my current step`}
+                  className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold text-accent-fg print:bg-transparent print:text-foreground ${
+                    isCurrent ? "bg-sorbet" : isDone ? "bg-mint" : "bg-accent"
+                  }`}
+                >
+                  <span className="print:hidden">{isDone ? "✓" : step.order}</span>
+                  <span className="hidden print:inline">{step.order}.</span>
+                </button>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <p className="text-base leading-relaxed">
+                    <TermText text={step.instruction} terms={step.terms ?? []} />
+                  </p>
+                  {used.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5 print:hidden" aria-label="Ingredients in this step">
+                      {used.map((ing) => (
+                        <li
+                          key={ing.id}
+                          className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-bold capitalize"
+                        >
+                          {ing.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {tips.length > 0 && plan.recipe_key && (
+                    <div className="print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => toggleTips(step.order)}
+                        aria-expanded={openTips.has(step.order)}
+                        className="text-sm font-bold text-sorbet-ink hover:underline"
+                      >
+                        {tips.length === 1 ? "1 tip from another cook" : `${tips.length} tips from other cooks`}{" "}
+                        {openTips.has(step.order) ? "▴" : "▾"}
+                      </button>
+                      {openTips.has(step.order) && (
+                        <div className="mt-2">
+                          <StepTips
+                            recipeKey={plan.recipe_key}
+                            stepsVersion={plan.steps_version ?? 1}
+                            step={step.order}
+                            tips={tips}
+                            onAdded={onTipAdded}
+                            onDeleted={onTipDeleted}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* Pasted text has no recipe key, so nothing to rate, save, or comment on. */}
+      {plan.recipe_key && (
+        <section aria-labelledby="made-it-heading" className="card flex flex-col gap-5 print:hidden">
+          <div className="text-center">
+            <h2 id="made-it-heading" className="text-xl font-extrabold tracking-tight">
+              Made it?
+            </h2>
+            <p className="mt-1 text-sm text-muted">Rate it, save it for next time, and tell other cooks what you learned.</p>
+          </div>
+          <StarRating recipeKey={plan.recipe_key} />
+          <div className="rounded-2xl bg-sorbet-soft px-4 py-4 text-center">
+            <p className="font-bold">Want to make it again?</p>
+            <FavoriteButton recipeKey={plan.recipe_key} centered />
+          </div>
+          <div className="border-t border-border pt-5">
+            <RecipeComments recipeKey={plan.recipe_key} canPost />
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
