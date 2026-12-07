@@ -107,6 +107,8 @@ export function Results({
           value={servings ?? plan.original_servings}
           original={plan.original_servings}
           estimated={plan.servings.estimated}
+          // Pasted text has no video to point to.
+          from={plan.source_url ? "video" : "recipe"}
           onChange={changeServings}
         />
         {plan.recipe_key && (
@@ -132,6 +134,7 @@ export function Results({
         <div className="mt-3">
           <AddToGroceriesButton
             recipeId={recipeId}
+            recipeKey={plan.recipe_key ?? null}
             owned={ownedKey ? ownedKey.split(",") : []}
             servings={servings ?? null}
           />
@@ -150,7 +153,7 @@ export function Results({
         </div>
         <div className="flex flex-col gap-10 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
           <MacrosPanel plan={plan} />
-          <CookPreview steps={plan.steps} />
+          <CookPreview steps={plan.steps} hasVideo={Boolean(plan.source_url)} />
           {plan.recipe_key && <RecipeComments recipeKey={plan.recipe_key} />}
           <div className="flex flex-wrap gap-3 border-t border-border pt-6">
             <Link href={`/recipes/${recipeId}/pantry?zip=${zip}`} className="btn-secondary">
@@ -181,11 +184,13 @@ function ServingsPicker({
   value,
   original,
   estimated,
+  from,
   onChange,
 }: {
   value: number;
   original: number;
   estimated: boolean;
+  from: "video" | "recipe";
   onChange: (next: number) => void;
 }) {
   const MAX = 24;
@@ -220,9 +225,9 @@ function ServingsPicker({
       <span className="text-sm text-muted">
         {value === original
           ? estimated
-            ? "Our guess. The video didn't say."
-            : "Same as the video"
-          : `The video makes ${original}`}
+            ? `Our guess. The ${from} didn't say.`
+            : `Same as the ${from}`
+          : `The ${from} makes ${original}`}
         {value !== original && (
           <>
             {" · "}

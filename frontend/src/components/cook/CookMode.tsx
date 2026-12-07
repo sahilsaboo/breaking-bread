@@ -24,14 +24,26 @@ import { TimerControl } from "./TimerControl";
 import { useStepTimers } from "./useStepTimers";
 import { VideoPanel } from "./VideoPanel";
 
-/** Ingredients whose name shows up in the step, e.g. "olive oil" in "Heat the olive oil". */
+const words = (name: string) => name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
+const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A whole word or name in the text, singular or plural either way ("onions" matches "onion",
+// "tomato" matches "tomatoes"), but "salt" doesn't match "unsalted".
+function hasWord(text: string, w: string): boolean {
+  const stems = [...new Set([w, w.replace(/s$/, ""), w.replace(/es$/, "")])].map(escape).join("|");
+  return new RegExp(`\\b(${stems})(s|es)?\\b`).test(text);
+}
+
+/** Ingredients the step mentions: its whole name ("garlic powder"), or a word only that
+    ingredient has ("cavatappi"). A word several share, like "cheese" or "sauce", isn't
+    enough on its own, so "the cheese" doesn't light up every cheese. */
 function ingredientsIn(step: Step, ingredients: Ingredient[]): Ingredient[] {
   const text = step.instruction.toLowerCase();
-  return ingredients.filter((i) =>
-    i.name
-      .toLowerCase()
-      .split(/\s+/)
-      .some((word) => word.length >= 4 && text.includes(word)),
+  const uses = new Map<string, number>();
+  for (const i of ingredients) for (const w of new Set(words(i.name))) uses.set(w, (uses.get(w) ?? 0) + 1);
+  return ingredients.filter(
+    (i) =>
+      hasWord(text, i.name.toLowerCase().trim()) ||
+      words(i.name).some((w) => uses.get(w) === 1 && hasWord(text, w)),
   );
 }
 
@@ -397,7 +409,7 @@ function Callout({
     <div className={`flex items-start gap-3 rounded-2xl p-3 ${className}`}>
       <MonoIllustration name={picture} size={40} />
       <p className="pt-1.5">
-        <span className="font-bold">{label}: </span>
+        <span className="font-bold">{/[?!]$/.test(label) ? `${label} ` : `${label}: `}</span>
         {children}
       </p>
     </div>

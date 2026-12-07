@@ -241,3 +241,22 @@ def test_share_a_list_by_link(fakes, db, monkeypatch):  # noqa: F811
     gone = client.get(f"/api/devices/{shared}/groceries")
     assert gone.status_code == 404 and "turned off" in gone.json()["detail"]
     assert client.post(f"/api/devices/{me}/groceries/share").json()["token"] != link["token"]
+
+
+def test_week_replaces_the_same_recipe_added_alone(fakes, db):  # noqa: F811
+    """A recipe added on its own, then put in My week, is listed once, not twice."""
+    client = TestClient(app)
+    me = setup(client)
+    job = app_store.create_job(url=URL, text=None)
+    recipe_id = wait(app_store, job.job_id).recipe_id
+    client.put(f"/api/devices/{me}/groceries/recipe", json={"recipe_id": recipe_id})
+    other_job = app_store.create_job(url=OTHER_URL, text=None)
+    other_id = wait(app_store, other_job.job_id).recipe_id
+    client.put(f"/api/devices/{me}/groceries/recipe", json={"recipe_id": other_id})
+
+    items = week(client, me, [KEY]).json()["items"]
+    sources = {i["source"] for i in items}
+    # KEY is covered by the week now; the recipe that isn't in the week stays.
+    assert sources == {"week", f"recipe:{OTHER}"}
+    names = [i["name"] for i in items if i["source"] == "week"]
+    assert len(names) == len(set(names))

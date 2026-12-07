@@ -48,7 +48,7 @@ export function StartCookAlong({
     <form onSubmit={start} className="card flex flex-col gap-3 p-4">
       <p className="font-bold">Cook this together</p>
       <p className="-mt-2 text-sm text-muted">
-        Everyone cooks at their own pace and sees which step the others are on. You&apos;ll get a link to send.
+        Everyone sees the same step, and anyone can move it forward or back. You&apos;ll get a link to send.
       </p>
       <div className="flex flex-wrap gap-2">
         <label htmlFor="ca-name" className="sr-only">
