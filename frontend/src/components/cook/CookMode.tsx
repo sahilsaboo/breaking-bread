@@ -195,8 +195,10 @@ export function CookMode({
     : index === 0
       ? "Start cooking step by step →"
       : `Continue step by step from step ${index + 1} →`;
+  // One-step mode shows the current step's timer on its card, so the strip skips it there.
+  // The whole-recipe view has no timer on the card, so the strip shows every running timer.
   const otherTimers = Object.entries(timers.timers).filter(
-    ([order, t]) => Number(order) !== step.order && (t.endAt != null || t.remaining === 0),
+    ([order, t]) => (view === "all" || Number(order) !== step.order) && (t.endAt != null || t.remaining === 0),
   );
 
   return (
