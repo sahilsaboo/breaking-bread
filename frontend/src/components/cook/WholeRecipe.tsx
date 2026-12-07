@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import type { MealPlan, StepTip } from "@/lib/api";
 import { amountLabel } from "@/lib/format";
+import { recordCook } from "@/lib/history";
 
 import { RecipeComments } from "../comments/RecipeComments";
 import { FavoriteButton } from "../favorites/FavoriteButton";
@@ -38,6 +40,9 @@ export function WholeRecipe({
   const ingredients = useRef<HTMLDetailsElement>(null);
   const current = useRef<HTMLLIElement>(null);
   const [openTips, setOpenTips] = useState<Set<number>>(new Set());
+  // Cooking history (docs/decisions.md #23): people who cook from this view never reach
+  // "You cooked it!", so "I made it!" or a star rating adds the dish instead.
+  const [made, setMade] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
   // Coming from one-step mode partway through: start at the step you were on.
   useEffect(() => {
@@ -61,6 +66,17 @@ export function WholeRecipe({
   }
 
   const servings = plan.servings.value;
+
+  async function markMade() {
+    if (!plan.recipe_key || made === "saving" || made === "saved") return;
+    setMade("saving");
+    try {
+      await recordCook(plan.recipe_key, servings);
+      setMade("saved");
+    } catch {
+      setMade("failed");
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -188,9 +204,29 @@ export function WholeRecipe({
             <h2 id="made-it-heading" className="text-xl font-extrabold tracking-tight">
               Made it?
             </h2>
-            <p className="mt-1 text-sm text-muted">Rate it, save it for next time, and tell other cooks what you learned.</p>
+            <p className="mt-1 text-sm text-muted">Add it to your cooking history, rate it, and tell other cooks what you learned.</p>
           </div>
-          <StarRating recipeKey={plan.recipe_key} />
+          <div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
+            {made === "saved" ? (
+              <p className="font-semibold text-success">
+                Added to your{" "}
+                <Link href="/history" className="underline underline-offset-4">
+                  cooking history
+                </Link>
+                .
+              </p>
+            ) : (
+              <>
+                <button type="button" className="btn-primary sm:max-w-xs" onClick={markMade} disabled={made === "saving"}>
+                  {made === "saving" ? "Saving…" : "I made it!"}
+                </button>
+                {made === "failed" && (
+                  <p className="text-sm text-danger">We couldn&apos;t add it to your history. Try again.</p>
+                )}
+              </>
+            )}
+          </div>
+          <StarRating recipeKey={plan.recipe_key} onRated={markMade} />
           <div className="rounded-2xl bg-sorbet-soft px-4 py-4 text-center">
             <p className="font-bold">Want to make it again?</p>
             <FavoriteButton recipeKey={plan.recipe_key} centered />

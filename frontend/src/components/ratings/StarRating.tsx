@@ -7,8 +7,9 @@ import { ensureDevice, saveDevice, savedDevice } from "@/lib/device";
 
 const LABELS = ["", "Didn't work out", "Not great", "It was OK", "Pretty good", "Loved it"];
 
-/** "How did it turn out?" 1-5 stars after cooking (docs/decisions.md #21). Rating again replaces it. */
-export function StarRating({ recipeKey }: { recipeKey: string }) {
+/** "How did it turn out?" 1-5 stars after cooking (docs/decisions.md #21). Rating again replaces it.
+    `onRated` runs after a rating is saved. */
+export function StarRating({ recipeKey, onRated }: { recipeKey: string; onRated?: () => void }) {
   const [stars, setStars] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
@@ -41,6 +42,7 @@ export function StarRating({ recipeKey }: { recipeKey: string }) {
         throw err;
       });
       setSaved(true);
+      onRated?.();
     } catch (err) {
       setStars(before);
       setError(err instanceof ApiError ? err.message : "Couldn't save your rating. Try again.");
