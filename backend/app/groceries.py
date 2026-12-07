@@ -5,7 +5,8 @@ The list is made of sources:
 - "week": My week's grocery list (after its pantry check). The browser that
   changes My week sends the whole week here (`sync_week`), and the server
   rebuilds it with app/week.py, so it always matches the week page.
-- "recipe:<key>": one recipe's grocery list, added from its plan page.
+- "recipe:<key>": one recipe's grocery list, added from its plan page. Sending
+  a week that includes the recipe removes it, so it isn't counted twice.
 - "extra": things typed in ("paper towels").
 
 Re-sending a source replaces its items but keeps each item's check-off and
@@ -220,6 +221,10 @@ def sync_week(device_id: str, body: WeekRequest) -> GroceryList:
         }
         for g in plan.grocery_list
     ])
+    # A recipe added on its own and also in the week would be on the list twice,
+    # doubling its cost: the week's list covers it now.
+    duplicates = ",".join(f'"recipe:{r.key}"' for r in body.recipes)
+    _call("DELETE", params={"device_id": f"eq.{device_id}", "source": f"in.({duplicates})"}, prefer="return=minimal")
     return _list(device_id)
 
 

@@ -6,7 +6,7 @@ import { stepIllustration } from "@/lib/illustrations";
 import { MonoIllustration } from "../Illustration";
 
 /** A peek at what cooking involves: how many steps, timers, and a picture per step. */
-export function CookPreview({ steps }: { steps: Step[] }) {
+export function CookPreview({ steps, hasVideo }: { steps: Step[]; hasVideo: boolean }) {
   const timedMinutes = Math.round(steps.reduce((sum, s) => sum + (s.timer_seconds ?? 0), 0) / 60);
   return (
     <section aria-labelledby="cook-heading" className="card flex flex-col gap-4 bg-gradient-to-br from-sky-soft to-sorbet-soft">
@@ -15,7 +15,7 @@ export function CookPreview({ steps }: { steps: Step[] }) {
           Ready to cook?
         </h2>
         <p className="mt-1 text-sm text-muted">
-          {steps.length} short steps, one at a time, with the video playing alongside
+          {steps.length} short steps, one at a time{hasVideo && ", with the video playing alongside"}
           {timedMinutes > 0 && ` and built-in timers (about ${timedMinutes} min of cooking)`}. Tap{" "}
           <span className="font-semibold text-foreground">Start cooking</span> below when you&apos;re ready.
         </p>

@@ -62,7 +62,7 @@ export function CookAlongLanding({ code }: { code: string }) {
       <p className="text-sm font-semibold text-sorbet-ink">You&apos;re invited to cook along</p>
       <h1 className="text-2xl font-extrabold tracking-tight text-balance">{room.title}</h1>
       <p className="text-muted">
-        Everyone cooks at their own pace and sees which step the others are on.
+        Everyone sees the same step, and anyone can move it forward or back.
         {room.servings ? ` Making ${room.servings} servings.` : ""}
       </p>
       {room.members.length > 0 && (
