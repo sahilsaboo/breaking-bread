@@ -201,6 +201,28 @@ export function CookMode({
     ([order, t]) => (view === "all" || Number(order) !== step.order) && (t.endAt != null || t.remaining === 0),
   );
 
+  // Running timers as chips that jump to their step. One-step mode shows them under the step
+  // dots; the whole-recipe view puts them in the pinned video panel so they stay on screen
+  // while you scroll the steps.
+  const timerChips =
+    otherTimers.length > 0 ? (
+      <div className="flex flex-wrap gap-2" aria-label="Running timers">
+        {otherTimers.map(([order, t]) => (
+          <button
+            key={order}
+            type="button"
+            onClick={() => goTo(Number(order) - 1)}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${
+              t.remaining === 0 ? "animate-pulse bg-mint-soft text-success" : "bg-apricot-soft text-accent-ink"
+            }`}
+          >
+            <MonoIllustration name="timer-clock" size={20} tint="bg-transparent" color="text-current" />
+            Step {order}: {t.remaining === 0 ? "done!" : formatDuration(t.remaining)}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-32 sm:px-6 lg:px-8 lg:pb-12">
       {/* Top bar: back link, title, and one dot per step */}
@@ -266,23 +288,7 @@ export function CookMode({
           )
         )}
         {scaleNote && <Notice tone="warn">{scaleNote}</Notice>}
-        {otherTimers.length > 0 && (
-          <div className="flex flex-wrap gap-2" aria-label="Running timers">
-            {otherTimers.map(([order, t]) => (
-              <button
-                key={order}
-                type="button"
-                onClick={() => goTo(Number(order) - 1)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${
-                  t.remaining === 0 ? "animate-pulse bg-mint-soft text-success" : "bg-apricot-soft text-accent-ink"
-                }`}
-              >
-                <MonoIllustration name="timer-clock" size={20} tint="bg-transparent" color="text-current" />
-                Step {order}: {t.remaining === 0 ? "done!" : formatDuration(t.remaining)}
-              </button>
-            ))}
-          </div>
-        )}
+        {view === "step" && timerChips}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
@@ -293,6 +299,10 @@ export function CookMode({
             start={done ? null : step.video_start_seconds}
             end={done ? null : step.video_end_seconds}
           />
+          {view === "all" && timerChips && (
+            // w-0 min-w-full: wrap within the video's width instead of widening the column.
+            <div className="mt-3 w-0 min-w-full">{timerChips}</div>
+          )}
           {view === "all" && (
             // Under the video on wide screens; w-0 min-w-full keeps the button from widening the column.
             <div className="mt-4 hidden w-0 min-w-full lg:block">
