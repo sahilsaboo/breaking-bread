@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError, type Ingredient, type Leftovers, type MealPlan, type Step, type StepTip } from "@/lib/api";
-import { ensureDevice, saveDevice, savedDevice } from "@/lib/device";
+import { savedDevice } from "@/lib/device";
+import { recordCook } from "@/lib/history";
 import { formatDuration } from "@/lib/format";
 import { ingredientIllustration, stepIllustration, tintFor } from "@/lib/illustrations";
 import type { MonoIllustrationName } from "@/lib/illustrations.generated";
@@ -476,19 +477,9 @@ function useRecordCook(recipeKey: string | null, servings: number): "saved" | "f
   useEffect(() => {
     if (!recipeKey || recorded.current) return;
     recorded.current = true;
-    const body = { recipe_key: recipeKey, servings };
     (async () => {
       try {
-        let device = await ensureDevice();
-        await api.recordCook(device.device_id, body).catch(async (err) => {
-          // The stored device was cleaned up on the server: start a fresh one.
-          if (err instanceof ApiError && err.status === 404 && err.message === "Unknown device.") {
-            saveDevice(null);
-            device = await ensureDevice();
-            return api.recordCook(device.device_id, body);
-          }
-          throw err;
-        });
+        await recordCook(recipeKey, servings);
         setState("saved");
       } catch {
         setState("failed"); // History is extra; the finished screen works without it.
