@@ -77,7 +77,7 @@ export function CookingHistory() {
       ) : entries.length === 0 ? (
         <div className="card flex flex-col items-start gap-3">
           <p className="font-bold">Nothing here yet.</p>
-          <p className="text-muted">Cook a recipe all the way to &ldquo;You cooked it!&rdquo; and it shows up here.</p>
+          <p className="text-muted">Cook a recipe all the way to &ldquo;You cooked it!&rdquo;, or tap &ldquo;I made it!&rdquo; under the whole recipe, and it shows up here.</p>
           <Link href="/" className="btn-primary sm:w-auto">
             Find something to cook
           </Link>
